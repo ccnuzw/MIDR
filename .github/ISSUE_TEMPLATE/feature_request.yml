@@ -1,0 +1,15 @@
+name: 功能提案
+description: 描述使用场景、交付边界与可验收结果
+body:
+  - type: textarea
+    id: user_need
+    attributes:
+      label: 使用者与当前问题
+    validations:
+      required: true
+  - type: textarea
+    id: acceptance
+    attributes:
+      label: 期望结果与验收条件
+    validations:
+      required: true

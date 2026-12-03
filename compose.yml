@@ -1,0 +1,66 @@
+services:
+  postgres:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_DB: midr
+      POSTGRES_USER: midr
+      POSTGRES_PASSWORD: ${MIDR_DB_PASSWORD:?Set MIDR_DB_PASSWORD in .env}
+    volumes:
+      - postgres-data:/var/lib/postgresql/data
+    healthcheck:
+      test: [CMD-SHELL, 'pg_isready -U midr -d midr']
+      interval: 2s
+      timeout: 3s
+      retries: 20
+
+  redis:
+    image: redis:7-alpine
+    healthcheck:
+      test: [CMD, redis-cli, ping]
+      interval: 2s
+      timeout: 3s
+      retries: 20
+
+  agent:
+    build: ./agent
+    volumes:
+      - agent-data:/var/lib/midr-agent
+    healthcheck:
+      test: [CMD, node, -e, 'fetch("http://127.0.0.1:8090/healthz").then(response => process.exit(response.ok ? 0 : 1)).catch(() => process.exit(1))']
+      interval: 2s
+      timeout: 3s
+      retries: 20
+
+  backend:
+    build: ./backend
+    environment:
+      API_ADDR: 0.0.0.0:8080
+      GIN_MODE: release
+      DATABASE_URL: 'postgres://midr@postgres:5432/midr?sslmode=disable'
+      PGPASSWORD: ${MIDR_DB_PASSWORD:?Set MIDR_DB_PASSWORD in .env}
+      REDIS_URL: redis://redis:6379/0
+      AGENT_URL: http://agent:8090
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+      agent:
+        condition: service_healthy
+    healthcheck:
+      test: [CMD, wget, -q, -O, /dev/null, 'http://127.0.0.1:8080/api/readyz']
+      interval: 2s
+      timeout: 7s
+      retries: 20
+
+  web:
+    build: ./web
+    ports:
+      - '127.0.0.1:${MIDR_WEB_PORT:-8088}:80'
+    depends_on:
+      backend:
+        condition: service_healthy
+
+volumes:
+  postgres-data:
+  agent-data:

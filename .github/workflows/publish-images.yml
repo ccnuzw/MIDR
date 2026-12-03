@@ -1,0 +1,40 @@
+name: Publish MIDR images
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  quality:
+    uses: ./.github/workflows/ci.yml
+
+  publish:
+    needs: quality
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    permissions:
+      contents: read
+      packages: write
+    env:
+      MIDR_DB_PASSWORD: midr_image_build_local
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - name: Build and push images tagged by commit
+        env:
+          GHCR_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          docker compose -p midr-images build web backend agent
+          docker_config=$(mktemp -d)
+          export DOCKER_CONFIG="$docker_config"
+          trap 'rm -rf "$docker_config"' EXIT
+          printf '%s' "$GHCR_TOKEN" | docker login ghcr.io --username "$GITHUB_ACTOR" --password-stdin
+          for service in web backend agent; do
+            target="ghcr.io/${GITHUB_REPOSITORY,,}-$service:$GITHUB_SHA"
+            docker tag "midr-images-$service" "$target"
+            docker push "$target"
+          done

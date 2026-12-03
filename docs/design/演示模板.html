@@ -1,0 +1,50 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>设计评审演示模板</title>
+  <style>
+    :root { font: 16px/1.65 system-ui, sans-serif; color-scheme: light dark; }
+    main { max-width: 48rem; margin: 3rem auto; padding: 0 1rem; }
+    section { margin: 2rem 0; padding-top: 0.5rem; border-top: 1px solid GrayText; }
+    button { font: inherit; margin: 0.25rem 0.25rem 0.25rem 0; }
+    [role="status"] { display: block; margin-top: 1rem; }
+  </style>
+</head>
+<body>
+  <main>
+    <header>
+      <h1>设计评审演示模板</h1>
+      <p>复制此页面后，用本次设计的目标、核心行为和评审项替换示例内容。</p>
+    </header>
+    <section aria-labelledby="interaction">
+      <h2 id="interaction">交互走查示例</h2>
+      <button type="button" data-state="default">查看默认</button>
+      <button type="button" data-state="error">模拟失败</button>
+      <button type="button" data-state="recovered">恢复初始设置</button>
+      <output id="result" role="status">已加载默认状态。</output>
+    </section>
+    <section aria-labelledby="review">
+      <h2 id="review">评审问题</h2>
+      <ul>
+        <li>一次完整操作能否得到预期反馈？</li>
+        <li>异常原因和恢复步骤是否易于理解？</li>
+      </ul>
+    </section>
+  </main>
+  <script>
+    const states = {
+      default: '已加载默认状态。',
+      error: '模拟操作失败，可以恢复初始设置。',
+      recovered: '已恢复初始设置。',
+    };
+    const result = document.querySelector('#result');
+    for (const button of document.querySelectorAll('button[data-state]')) {
+      button.addEventListener('click', () => {
+        result.textContent = states[button.dataset.state];
+      });
+    }
+  </script>
+</body>
+</html>

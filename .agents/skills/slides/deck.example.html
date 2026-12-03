@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>演示文稿模板</title>
+  <style>
+    :root { color: #152238; background: #f4f6fa; font-family: system-ui, sans-serif; }
+    body { margin: 0; }
+    main { width: min(72rem, calc(100% - 2rem)); margin: 1rem auto; }
+    nav { display: flex; flex-wrap: wrap; gap: 1rem; margin-block-end: 1rem; }
+    a { color: #244f9e; }
+    .slide { box-sizing: border-box; margin-block-end: 1rem; min-height: min(60vw, 34rem); padding: clamp(1rem, 5vw, 4rem); background: #fff; }
+    h1, h2 { font-size: clamp(1.5rem, 4vw, 3rem); margin-block-start: 0; }
+    @media print {
+      main { width: auto; margin: 0; }
+      nav { display: none; }
+      .slide { margin: 0; min-height: auto; break-inside: avoid; }
+      .slide + .slide { break-before: page; }
+    }
+  </style>
+</head>
+<body>
+  <main>
+    <nav aria-label="演示目录"><a href="#context">背景</a> <a href="#decision">决定</a></nav>
+    <section class="slide" id="context" aria-labelledby="title">
+      <h1 id="title">汇报主题</h1>
+      <p>说明这次汇报要解决的问题。</p>
+    </section>
+    <section class="slide" id="decision" aria-labelledby="decision-title">
+      <h2 id="decision-title">待确认的决定</h2>
+      <p>陈述建议、支持证据与下一步。</p>
+    </section>
+  </main>
+</body>
+</html>

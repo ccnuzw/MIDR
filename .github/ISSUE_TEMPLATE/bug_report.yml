@@ -1,0 +1,16 @@
+name: 缺陷报告
+description: 记录可以复现的缺陷
+body:
+  - type: textarea
+    id: reproduction
+    attributes:
+      label: 复现步骤与环境
+      description: 写明版本、浏览器及最小复现步骤。数据示例请脱敏。
+    validations:
+      required: true
+  - type: textarea
+    id: behavior
+    attributes:
+      label: 预期结果与实际结果
+    validations:
+      required: true

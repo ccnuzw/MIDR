@@ -1,0 +1,48 @@
+# 操作系统与编辑器
+.DS_Store
+Thumbs.db
+.idea/
+*.swp
+
+# 依赖、构建与测试产物
+node_modules/
+dist/
+coverage/
+.vite/
+*.tsbuildinfo
+.tools/
+
+# 本地运行数据与日志
+.data/
+.traces/
+*.log
+*.sqlite
+*.sqlite-*
+*.sqlite3
+*.sqlite3-*
+*.db
+*.db-*
+
+# 环境变量、本地覆盖与密钥
+.env
+.env.*
+!.env.example
+/compose.override.yml
+/compose.override.yaml
+*.pem
+*.key
+*.p12
+*.pfx
+
+# 助手本机配置与会话
+/.claude/settings.local.json
+/.codex/auth.json
+/.codex/log/
+/.codex/sessions/
+
+# 本地业务资料及引用原始数据的探索产物
+/private/
+/docs/华北经营策略.docx
+/docs/国内玉米交易推演平台设计与路线图.md
+/docs/2027年玉米价格情景推演模型.md
+/玉米价格推演.html

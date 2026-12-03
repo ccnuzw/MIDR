@@ -1,0 +1,27 @@
+{
+  "primitive": {
+    "color": {
+      "ink": { "$value": "#152238" },
+      "paper": { "$value": "#ffffff" },
+      "blue": { "$value": "#244f9e" },
+      "amber": { "$value": "#8a4b08" }
+    },
+    "spacing": {
+      "medium": { "$value": "1rem" }
+    }
+  },
+  "semantic": {
+    "text": { "$value": "{primitive.color.ink}" },
+    "surface": { "$value": "{primitive.color.paper}" },
+    "chart-baseline": { "$value": "{primitive.color.blue}" },
+    "chart-scenario": { "$value": "{primitive.color.amber}" },
+    "content-gap": { "$value": "{primitive.spacing.medium}" }
+  },
+  "component": {
+    "chart": {
+      "baseline": { "$value": "{semantic.chart-baseline}" },
+      "scenario": { "$value": "{semantic.chart-scenario}" },
+      "gap": { "$value": "{semantic.content-gap}" }
+    }
+  }
+}

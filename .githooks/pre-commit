@@ -1,0 +1,18 @@
+#!/usr/bin/env bash
+set -euo pipefail
+cd "$(git rev-parse --show-toplevel)"
+
+if [[ -z ${ACTIONLINT:-} && -x .tools/actionlint ]]; then
+  export ACTIONLINT="$PWD/.tools/actionlint"
+fi
+
+git diff --cached --check
+snapshot=$(mktemp -d)
+trap 'rm -rf "$snapshot"' EXIT
+git checkout-index --all --prefix="$snapshot/"
+
+if [[ ! -f "$snapshot/scripts/check.sh" ]]; then
+  printf '暂存区缺少 scripts/check.sh。请先暂存项目检查配置。\n' >&2
+  exit 1
+fi
+bash "$snapshot/scripts/check.sh" --all

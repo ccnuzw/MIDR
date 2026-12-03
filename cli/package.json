@@ -1,0 +1,12 @@
+{
+  "name": "midr-cli",
+  "private": true,
+  "type": "module",
+  "engines": { "node": ">=22.19.0" },
+  "bin": { "midr": "dist/cli.js" },
+  "scripts": { "build": "tsc -p tsconfig.json" },
+  "devDependencies": {
+    "@types/node": "22.20.5",
+    "typescript": "6.0.2"
+  }
+}
