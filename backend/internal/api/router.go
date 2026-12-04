@@ -13,6 +13,10 @@ import (
 type Check func(context.Context) error
 
 func Router(checks map[string]Check) http.Handler {
+	return NewPlatformRouter(checks, nil)
+}
+
+func NewPlatformRouter(checks map[string]Check, platform *Platform) http.Handler {
 	router := gin.New()
 	router.SetTrustedProxies(nil)
 	router.Use(gin.Recovery())
@@ -39,6 +43,22 @@ func Router(checks map[string]Check) http.Handler {
 		}
 		request.JSON(status, gin.H{"status": state, "services": results})
 	})
+	if platform != nil {
+		routes := router.Group("/api/v1")
+		platform.registerAccounts(routes)
+		if platform.Members != nil {
+			platform.registerMembers(routes)
+		}
+		if platform.Models != nil {
+			platform.registerModels(routes)
+		}
+		if platform.Media != nil {
+			platform.registerMedia(routes)
+		}
+		if platform.Agent != nil && platform.Models != nil {
+			platform.registerAgent(router, routes)
+		}
+	}
 	return router
 }
 

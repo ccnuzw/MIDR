@@ -5,6 +5,7 @@
   "engines": { "node": ">=22.19.0" },
   "scripts": {
     "build": "tsc -p tsconfig.json",
+    "test": "npm run build && node --disable-warning=ExperimentalWarning --experimental-strip-types --test tests/*.test.ts",
     "start": "node --disable-warning=ExperimentalWarning dist/server.js"
   },
   "dependencies": {

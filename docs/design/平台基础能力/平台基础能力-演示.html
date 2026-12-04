@@ -1,0 +1,2221 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>MIDR · 平台工作区</title>
+  <style>
+    :root {
+      color-scheme: dark;
+      --canvas: #0d0d0d;
+      --paper: oklch(.205 0 0);
+      --ink: #f1f1f1;
+      --muted: #adadad;
+      --line: #ffffff17;
+      --accent: #e9e9e9;
+      --on-accent: #181818;
+      --accent-hover: #d4d4d4;
+      --accent-pressed: #bfbfbf;
+      --accent-soft: #292929;
+      --control-pressed: #363636;
+      --sidebar: #171717;
+      --control: #ffffff09;
+      --danger: #ff777d;
+      --glow: radial-gradient(ellipse at 29% 9%, #162432, transparent 49%), radial-gradient(ellipse at 55% 25%, #211e32, transparent 43%), radial-gradient(ellipse at 77% 37%, #151e19, transparent 44%);
+      --radius: .625rem;
+      font: 16px/1.55 Inter, "PingFang SC", "Microsoft YaHei", system-ui, sans-serif;
+      color: var(--ink);
+      background: var(--canvas);
+    }
+    :root[data-theme="light"] {
+      color-scheme: light;
+      --canvas: #f5f2ec;
+      --paper: #fcfaf6;
+      --ink: #22201c;
+      --muted: #665f56;
+      --line: #362e211e;
+      --accent: #22201c;
+      --on-accent: #fff;
+      --accent-hover: #37342e;
+      --accent-pressed: #4a453d;
+      --accent-soft: #e9e5de;
+      --control-pressed: #e1dbd1;
+      --sidebar: #efebe4;
+      --control: #604c2c08;
+      --danger: #a12836;
+      --glow: radial-gradient(ellipse at 38% 5%, #e1e8ee, transparent 54%), radial-gradient(ellipse at 67% 24%, #e9e2ee, transparent 42%);
+    }
+    * { box-sizing: border-box; }
+    body { margin: 0; font-size: 14px; }
+    h1, h2, h3, p { margin: 0; }
+    button, input, select, textarea { font: inherit; }
+    button { cursor: pointer; }
+    button:disabled { cursor: default; opacity: .55; }
+    [hidden] { display: none !important; }
+    :focus-visible { outline: 2px solid var(--muted); outline-offset: 3px; }
+    .shell {
+      --rail-width: 15rem;
+      --assistant-column: 0px;
+      --assistant-main-space: 240px;
+      display: grid;
+      grid-template-columns: var(--rail-width) minmax(0, 1fr) var(--assistant-column);
+      min-height: 100dvh;
+      background: var(--sidebar);
+    }
+    .rail { display: flex; flex-direction: column; position: sticky; top: 0; height: 100dvh; overflow-y: auto; background: var(--sidebar); padding: 12px 12px 15px; }
+    .brand { display: flex; align-items: center; gap: 10px; padding: 7px 8px 19px; font-size: 14px; font-weight: 700; }
+    .brand small { display: block; color: var(--muted); font-size: 11px; font-weight: 450; }
+    .mark { display: grid; place-items: center; width: 32px; height: 32px; flex: none; border-radius: 8px; background: var(--accent); color: var(--on-accent); font-size: 15px; font-weight: 700; }
+    .nav-label { margin: 16px 9px 5px; color: var(--muted); font-size: 11px; }
+    .nav { display: grid; gap: 2px; }
+    .nav button { display: flex; align-items: center; gap: 10px; width: 100%; min-height: 40px; padding: 6px 15px; background: transparent; border: 0; border-radius: 999px; text-align: start; color: var(--muted); font-size: 14px; }
+    .nav button[aria-current="page"] { background: var(--accent-soft); font-weight: 650; color: var(--ink); }
+    .nav-icon { width: 18px; flex: none; text-align: center; font-size: 16px; line-height: 1; }
+    .demo { margin-top: auto; padding: 12px 8px 0; border-top: 1px solid var(--line); color: var(--muted); font-size: 12px; }
+    .demo summary { cursor: pointer; min-height: 30px; }
+    .demo-actions { display: grid; gap: 9px; padding-block: 5px; }
+    .demo-actions a { color: var(--ink); }
+    .demo-actions select { width: 100%; }
+    .inset { min-width: 0; min-height: calc(100dvh - 16px); margin: 8px 8px 8px 0; border: 1px solid var(--line); border-radius: 22px; background: var(--glow), var(--canvas); box-shadow: 0 12px 40px -24px #0005; }
+    .topbar { height: 56px; display: flex; align-items: center; gap: 12px; padding-inline: 18px; }
+    .rail-toggle { width: 32px; height: 32px; display: grid; place-items: center; border: 0; border-radius: 50%; background: transparent; color: var(--ink); }
+    .rail-toggle span { width: 14px; height: 12px; border: 1.5px solid currentColor; border-radius: 3px; background: linear-gradient(90deg, transparent 35%, currentColor 36% 46%, transparent 47%); }
+    .crumb { color: var(--muted); font-size: 13px; }
+    .crumb b { color: var(--ink); font-weight: 620; }
+    .crumb span { color: var(--muted); padding-inline: 7px; }
+    .profile { display: flex; align-items: center; gap: 9px; width: 100%; padding: 7px 9px; border: 0; border-radius: 10px; background: transparent; color: var(--ink); text-align: start; }
+    .profile .avatar { width: 32px; height: 32px; border-radius: 10px; }
+    .top-tools { display: flex; gap: 7px; margin-inline-start: auto; }
+    .top-tools .btn { border-radius: 999px; }
+    .profile strong, .profile small { display: block; line-height: 1.4; }
+    .profile strong { font-size: 13px; }
+    .profile small { color: var(--muted); font-size: 11px; }
+    main { width: 100%; margin-inline: auto; padding: 23px clamp(15px, 2vw, 23px) 15px; }
+    .page-head { display: flex; min-height: 32px; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 12px; margin-bottom: 20px; }
+    h1 { font-size: 24px; line-height: 32px; letter-spacing: -.035em; }
+    h2 { font-size: 15px; letter-spacing: -.015em; }
+    .page-head p { margin-top: 5px; color: var(--muted); font-size: 13px; }
+    .page-head p:empty { display: none; }
+    .btn { display: inline-flex; justify-content: center; align-items: center; gap: 7px; min-height: 34px; padding: 6px 12px; border: 1px solid var(--line); border-radius: 8px; background: var(--control); color: var(--ink); font-size: 13px; font-weight: 580; white-space: nowrap; }
+    .btn.primary {
+      --button-hover: var(--accent-hover);
+      --button-pressed: var(--accent-pressed);
+      background: var(--accent);
+      color: var(--on-accent);
+      border-color: transparent;
+    }
+    .btn.danger { color: var(--danger); }
+    .link-btn { padding: 7px; border: 0; border-radius: 8px; background: transparent; color: var(--accent); font-size: 13px; font-weight: 650; }
+    .row-trigger { width: 34px; padding-inline: 0; border-color: transparent; font-size: 17px; }
+    .surface { border: 1px solid var(--line); border-radius: 22px; background: color-mix(in srgb, var(--paper) 88%, transparent); min-width: 0; }
+    .data-panel { display: flex; min-height: max(360px, calc(100dvh - 163px)); flex-direction: column; }
+    .data-panel .table-foot { margin-top: auto; }
+    .surface-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 15px 19px; }
+    .filters { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 16px; }
+    .search { display: flex; position: relative; align-items: center; flex: 1 1 180px; max-width: 256px; }
+    .search input { width: 100%; padding-inline: 33px 26px; }
+    .search span { position: absolute; left: 11px; color: var(--muted); font-size: 18px; pointer-events: none; }
+    .search kbd { position: absolute; right: 9px; padding: 0 4px; color: var(--muted); border: 1px solid var(--line); border-radius: 3px; font: 11px monospace; pointer-events: none; }
+    .segments { display: inline-flex; max-width: 100%; flex-wrap: wrap; gap: 2px; padding: 2px; border: 1px solid var(--line); border-radius: 999px; }
+    .segment { padding: 5px 11px; border: 0; border-radius: 999px; background: transparent; color: var(--muted); font-size: 13px; }
+    .segment[aria-pressed="true"] { background: var(--accent-soft); color: var(--ink); }
+    input, select, textarea { min-width: 0; min-height: 34px; padding: 6px 10px; border: 1px solid var(--line); border-radius: 8px; background: var(--control); color: var(--ink); }
+    select option { background: var(--paper); }
+    input::placeholder, textarea::placeholder { color: var(--muted); }
+    .table-wrap { overflow-x: auto; }
+    table { width: 100%; border-collapse: collapse; text-align: start; }
+    .members-table { min-width: 560px; }
+    th { color: var(--muted); border-block: 1px solid var(--line); font-size: 12px; font-weight: 620; text-align: start; }
+    th, td { padding: 10px 16px; }
+    th:first-child, td:first-child { padding-inline-start: 19px; }
+    td { border-bottom: 1px solid var(--line); font-size: 13px; }
+    tr:last-child td { border-bottom: 0; }
+    .members-table td:last-child { text-align: end; }
+    tbody tr:hover { background: var(--control); }
+    td { overflow-wrap: anywhere; }
+    .person { display: flex; align-items: center; gap: 10px; }
+    .person-button { width: 100%; min-width: 0; padding: 0; border: 0; background: transparent; color: inherit; text-align: start; }
+    .person-button:hover b { text-decoration: underline; }
+    .filter-count { margin-inline-start: auto; font-size: 12px; }
+    .person b, .person small { display: block; }
+    .person small { color: var(--muted); font-size: 12px; overflow-wrap: anywhere; }
+    .avatar { display: grid; place-items: center; flex: none; width: 28px; height: 28px; border-radius: 50%; background: #68636d; color: white; font-size: 12px; font-weight: 650; }
+    .avatar.purple { background: #b21262; }
+    .avatar.blue { background: #0075b7; }
+    .avatar.green { background: #007b65; }
+    .avatar.gold { background: #985500; }
+    .avatar.pink { background: #945471; }
+    .pill { display: inline-flex; align-items: center; gap: 5px; padding: 2px 7px; border-radius: 999px; background: var(--accent-soft); color: var(--muted); font-size: 12px; font-weight: 560; white-space: nowrap; }
+    .pill::before { content: ""; width: 6px; height: 6px; border-radius: 50%; background: currentColor; }
+    .pill.ok { background: #14a88119; color: light-dark(#176344, #39d9af); }
+    .pill.wait { background: #d994191b; color: light-dark(#78520d, #ffbd59); }
+    .pill.error { background: #d6475e20; color: light-dark(#9b2845, #ff858b); }
+    .tag { border-radius: 7px; background: var(--accent-soft); padding: 3px 7px; white-space: nowrap; }
+    .table-foot { display: flex; align-items: center; justify-content: space-between; gap: 8px; border-top: 1px solid var(--line); padding: 11px 19px; font-size: 13px; color: var(--muted); }
+    .row-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+    .detail { padding: 20px; }
+    .detail p + p { margin-top: 8px; }
+    .detail dl { display: grid; grid-template-columns: auto 1fr; gap: 7px 16px; }
+    dt, .hint { color: var(--muted); }
+    dd { margin: 0; overflow-wrap: anywhere; }
+    .stack { display: grid; gap: 13px; }
+    .field { display: grid; gap: 5px; color: var(--muted); font-size: 13px; }
+    .field input, .field textarea { width: 100%; color: var(--ink); font-size: 15px; }
+    .channel-layout { display: grid; grid-template-columns: 250px minmax(0, 1fr); gap: 16px; }
+    .channel-list { display: grid; align-content: start; gap: 10px; padding: 12px; min-height: max(415px, calc(100dvh - 163px)); }
+    .channel-list .search { max-width: none; }
+    .channel-entry { display: grid; gap: 2px; padding: 9px 11px; border: 1px solid var(--muted); border-radius: 15px; background: var(--control); }
+    .channel-entry small { display: block; color: var(--muted); }
+    .channel-meta, .section-line { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+    .section-line { justify-content: space-between; }
+    .channel-meta { color: var(--muted); font-size: 12px; }
+    .channel-meta code { overflow-wrap: anywhere; }
+    .channel-detail { align-content: start; }
+    .workbench { display: grid; grid-template-columns: 210px minmax(0, 1fr); min-height: 460px; overflow: hidden; }
+    .threads { padding: 14px; border-inline-end: 1px solid var(--line); background: var(--control); }
+    .threads h2 { margin-bottom: 10px; }
+    .threads .btn { width: 100%; }
+    .thread { margin-top: 8px; width: 100%; justify-content: start; white-space: normal; overflow-wrap: anywhere; }
+    .thread[aria-current="true"] { background: var(--accent-soft); color: var(--accent); border-color: transparent; }
+    .conversation { display: flex; flex-direction: column; min-width: 0; }
+    .discussion { display: grid; gap: 10px; flex: 1; align-content: start; padding: 19px; }
+    .message { width: fit-content; max-width: 90%; padding: 9px 12px; border-radius: var(--radius); background: var(--control); overflow-wrap: anywhere; white-space: pre-wrap; }
+    .message.user { justify-self: end; background: var(--accent-soft); }
+    .composer { margin: 0 16px 16px; padding: 9px; display: grid; gap: 8px; border: 1px solid var(--line); border-radius: 14px; }
+    .composer textarea { width: 100%; resize: vertical; border: 0; }
+    .composer .row-actions { justify-content: space-between; align-items: center; }
+    .model-selector { max-width: 100%; }
+    .assistant-drawer { min-width: 0; margin: 8px 8px 8px 0; border: 1px solid var(--line); border-radius: 16px; background: var(--paper); }
+    .assistant-drawer { display: flex; flex-direction: column; align-self: start; height: calc(100dvh - 16px); }
+    .assistant-drawer .workbench { display: flex; flex-direction: column; flex: 1; min-height: 0; border: 0; background: transparent; }
+    .assistant-drawer .conversation { flex: 1; min-height: 0; }
+    .assistant-drawer .discussion { overflow: auto; }
+    .assistant-drawer .message.assistant { padding-inline: 0; background: transparent; }
+    .assistant-drawer .message.user { border-radius: 16px; }
+    .assistant-status { display: flex; align-items: center; gap: 6px; min-height: 20px; color: var(--muted); font-size: 12.5px; }
+    .assistant-status kbd { margin-inline-start: auto; padding: 0 5px; border: 1px solid var(--line); border-radius: 5px; font: inherit; }
+    .assistant-orb { flex: none; width: 8px; height: 8px; border-radius: 50%; background: light-dark(#6745cb, #ad97ff); box-shadow: 0 0 8px #9877ff80; }
+    .assistant-plan { display: grid; gap: 5px; margin: -8px -8px 0; padding: 8px 12px; border-bottom: 1px solid var(--line); font-size: 12px; }
+    .assistant-plan summary { cursor: pointer; color: var(--muted); }
+    .assistant-plan ol { margin: 4px 0; padding-inline-start: 22px; }
+    .assistant-plan li[aria-current="step"] { color: var(--ink); }
+    .canvas-demo { position: relative; display: grid; place-items: center; min-height: calc(100dvh - 120px); overflow: hidden; border: 1px solid var(--line); border-radius: 16px; background: radial-gradient(circle, var(--muted) 0.6px, transparent 1px) 0 0 / 22px 22px, var(--canvas); }
+    .canvas-demo .canvas-node { max-width: min(240px, 80%); padding: 14px 16px; border: 1px solid var(--line); border-radius: 12px; background: var(--paper); }
+    .canvas-launcher { position: fixed; z-index: 3; right: 12px; bottom: 12px; border-radius: 999px; min-height: 44px; background: var(--paper); }
+    #assistant-trigger[aria-expanded="true"], .canvas-launcher[aria-expanded="true"] { background: var(--accent-soft); }
+    .assistant-floating { position: fixed; z-index: 4; right: 12px; bottom: 68px; margin: 0; width: min(400px, calc(100% - 24px)); height: min(600px, calc(100dvh - 132px)); background: color-mix(in srgb, var(--paper) 94%, transparent); backdrop-filter: blur(18px); box-shadow: 0 14px 42px #0005; }
+    .assistant-floating .assistant-head { cursor: grab; touch-action: none; }
+    .assistant-floating .assistant-head:active { cursor: grabbing; }
+    .assistant-brand { position: relative; display: inline-block; flex: none; width: 20px; height: 20px; border-radius: 31%; background: linear-gradient(145deg, #5031a8, #7854d5 58%, #4164bb); vertical-align: middle; }
+    .assistant-brand::before { content: ''; position: absolute; inset: 17% 29% 17% 15%; background: #fff; clip-path: polygon(50% 0, 62% 34%, 100% 50%, 62% 66%, 50% 100%, 38% 66%, 0 50%, 38% 34%); }
+    .assistant-brand::after { content: ''; position: absolute; top: 23%; right: 17%; width: 16%; height: 16%; border-radius: 50%; background: #bff9f2; }
+    .assistant-start .assistant-brand { display: block; width: 38px; height: 38px; margin: 0 auto; }
+    .assistant-size-handle { display: none; }
+    @keyframes assistant-float-in { from { opacity: 0; transform: scale(.96); } to { opacity: 1; transform: none; } }
+    @keyframes assistant-sheet-in { from { transform: translateY(24px); opacity: 0; } to { transform: none; opacity: 1; } }
+    @media (prefers-reduced-motion: no-preference) {
+      .assistant-floating { animation: assistant-float-in 180ms ease-out; transform-origin: bottom right; }
+    }
+    .assistant-drawer .discussion:has(.assistant-start) { align-content: center; }
+    .assistant-head { min-height: 51px; padding: 6px 12px; border: 0; }
+    .assistant-head .row-actions { flex: none; gap: 2px; }
+    .assistant-head .row-actions .btn { min-height: 32px; width: 32px; padding: 0; border: 0; background: transparent; }
+    .assistant-head .row-actions .btn:hover { background: var(--accent-soft); }
+    .assistant-head .row-icon svg { margin: auto; }
+    .assistant-head .threads { min-width: 0; }
+    .assistant-title-text { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .assistant-head .assistant-menu { position: relative; }
+    .assistant-settings { position: absolute; z-index: 2; top: calc(100% + 6px); right: 0; width: min(260px, 75vw); padding: 12px; border: 1px solid var(--line); border-radius: 12px; background: var(--paper); box-shadow: 0 12px 24px #0004; }
+    .assistant-drawer .threads { position: relative; padding: 0; border: 0; background: transparent; }
+    .assistant-drawer .thread { margin: 4px 0; }
+    .assistant-drawer .threads summary { display: flex; align-items: center; gap: 9px; cursor: pointer; list-style: none; font-weight: 650; }
+    .assistant-drawer .threads summary::-webkit-details-marker { display: none; }
+    .assistant-history { position: absolute; z-index: 2; top: calc(100% + 8px); width: min(294px, 75vw); padding: 8px; border: 1px solid var(--line); border-radius: 12px; background: var(--paper); box-shadow: 0 12px 24px #0004; }
+    .assistant-drawer .composer, .agent-workspace .composer { background: var(--control); margin: 8px 10px 10px; padding: 8px; border-radius: 19px; }
+    .assistant-context { width: fit-content; border-radius: 8px; font-size: 12px; min-height: 26px; font-weight: 450; }
+    .assistant-drawer .composer textarea, .agent-workspace .composer textarea { background: transparent; min-height: 54px; padding: 3px 6px; resize: none; }
+    .composer .agent-controls { margin-left: auto; display: flex; align-items: center; gap: 8px; min-width: 0; }
+    .agent-controls .model-selector { min-width: 0; border-color: transparent; background: transparent; font-size: 12px; color: var(--muted); }
+    .agent-controls .send { width: 36px; min-height: 36px; padding: 0; border-radius: 50%; font-size: 16px; }
+    .agent-controls .send:disabled { background: var(--accent-soft); color: var(--muted); }
+    .context-meter { display: block; flex: none; width: 14px; height: 14px; border: 2px solid var(--line); border-radius: 50%; }
+    .assistant-start { display: grid; align-content: center; gap: 4px; width: min(100%, 354px); margin: auto; }
+    .assistant-start h2 { text-align: center; margin: 6px 0 36px; font-size: 18px; }
+    .assistant-start .btn { min-height: 53px; justify-content: start; border-radius: 16px; text-align: start; }
+    .assistant-start .btn b, .assistant-start .btn small { display: block; font-weight: 450; }
+    .assistant-start .btn small { color: var(--muted); font-size: 11px; }
+    .assistant-start .btn > span:last-child { margin-inline-start: auto; }
+    .assistant-start .suggestion-icon { display: grid; place-items: center; width: 34px; height: 34px; border-radius: 12px; background: var(--accent-soft); }
+    .agent-workspace .discussion:has(.assistant-start) { align-content: center; }
+    .shell.signed-out {
+      --ink: #f4f4fb;
+      --accent: #f4f4fb;
+      --on-accent: #161720;
+      --accent-hover: #dedee9;
+      --accent-pressed: #c6c6d5;
+      --accent-soft: #ffffff21;
+      --control-pressed: #ffffff30;
+      --control: #ffffff12;
+      display: block;
+      color-scheme: dark;
+      color: var(--ink);
+      background: radial-gradient(ellipse at 72% 32%, #22294c, transparent 49%), radial-gradient(ellipse at 19% 83%, #251929, transparent 44%), #080808;
+    }
+    .signed-out .inset { margin: 0; border: 0; background: transparent; box-shadow: none; }
+    .signed-out main { display: grid; min-height: calc(100dvh - 72px); place-items: center; padding: 16px 16px max(45px, 10dvh); }
+    .stage-bar { min-height: 72px; display: flex; justify-content: space-between; align-items: center; padding: 0 clamp(16px, 3vw, 32px); }
+    .stage-bar .brand { padding: 0; font-size: 18px; }
+    .stage-bar .mark { color: #161720; background: #f2f2f5; }
+    .stage-bar .link-btn { color: #f2f2f5; }
+    .auth-stage { width: min(100%, 880px); display: grid; justify-items: center; text-align: center; }
+    .auth-stage h1 { font-size: clamp(34px, 6vw, 76px); line-height: 1.04; text-wrap: balance; }
+    .stage-kicker { margin-bottom: 18px; padding: 4px 12px; border-radius: 999px; border: 1px solid #ffffff1c; background: #ffffff12; color: #bfc0c9; font-size: 12px; }
+    .idea-dock { display: flex; width: min(600px, 100%); margin-top: 36px; padding: 6px; gap: 8px; align-items: center; border-radius: 999px; border: 1px solid #ffffff20; background: #121217a0; }
+    .idea-dock > span { flex: 1; padding-inline: 16px; color: #bfc0c9; text-align: start; }
+    .idea-dock .btn { min-height: 48px; padding-inline: 22px; border-radius: 999px; }
+    .auth-stage h1 em { font-style: normal; color: #ffac3b; }
+    .auth-stage[data-open="true"] h1 { font-size: clamp(30px, 5.1vw, 64px); }
+    .auth-stage > .hint { margin-top: 13px; color: #bfc0c9; }
+    .login { width: min(100%, 420px); margin-top: clamp(26px, 10vh, 100px); padding: 24px; border-color: #ffffff22; border-radius: 28px; background: #111116dc; box-shadow: 0 22px 72px #0007; text-align: start; }
+    .login h2 { font-size: 18px; }
+    .login .link-btn { min-height: 32px; }
+    .login .hint, .login .field, .login .status, .login input::placeholder { color: #c4c5d3; }
+    .login .status[data-kind="error"] { color: #ffadba; }
+    .signed-out :focus-visible { outline-color: #b9bfec; }
+    .login input, .login .btn { min-height: 46px; border-color: transparent; border-radius: 999px; padding-inline: 16px; }
+    .secret-field { position: relative; }
+    .secret-field input { padding-right: 70px; }
+    .secret-field button { position: absolute; right: 10px; top: 7px; }
+    .login .link-btn { color: #e1e1ec; white-space: normal; overflow-wrap: anywhere; }
+    .login .status:empty { display: none; }
+    .login-demo { border-top: 1px solid #ffffff24; padding-top: 10px; }
+    .login-demo summary { cursor: pointer; color: #c4c5d3; }
+    .login-demo[open] summary { margin-bottom: 9px; }
+    dialog { width: min(576px, calc(100% - 24px)); max-height: calc(100dvh - 24px); padding: 0; border: 1px solid var(--line); border-radius: 22px; background: var(--paper); color: var(--ink); box-shadow: 0 24px 68px #0007; }
+    dialog[open] { display: flex; flex-direction: column; overflow: hidden; }
+    dialog.wide { width: min(672px, calc(100% - 24px)); }
+    dialog.member-detail { height: min(90svh, 880px); }
+    dialog.plugin-detail { width: min(768px, calc(100% - 24px)); height: min(calc(100svh - 24px), 760px); }
+    dialog.audit-detail { width: min(768px, calc(100% - 24px)); min-height: min(435px, calc(100svh - 24px)); }
+    dialog.test-editor { width: min(1024px, calc(100% - 24px)); height: min(88svh, 820px); }
+    .test-editor > header { display: none; }
+    .test-editor .dialog-body { flex: 1; display: flex; flex-direction: column; padding: 0; }
+    .test-editor .record-head { min-height: 68px; padding-inline: 24px; }
+    .test-editor .record-head .avatar { width: 36px; height: 36px; }
+    .test-editor .record-head h2 { font-size: 16px; }
+    .test-layout { display: grid; flex: 1; width: 100%; grid-template-columns: minmax(245px, 22rem) minmax(0, 1fr); min-height: 0; }
+    .test-layout > section { min-height: 0; overflow: auto; padding: 20px; }
+    .test-layout > section:first-child { border-right: 1px solid var(--line); background: color-mix(in srgb, var(--control) 35%, var(--paper)); }
+    .test-layout > section:last-child { padding: 12px 16px; }
+    .test-layout > section .stack { align-content: start; }
+    .test-card { padding: 12px; border: 1px solid var(--line); border-radius: 14px; }
+    .test-card .record-empty { font-size: 12px; }
+    .test-layout .line-tabs { gap: 0; padding: 3px; border: 0; border-radius: 10px; background: var(--accent-soft); }
+    .test-layout .line-tabs button { flex: 1; min-height: 26px; padding: 1px 3px; border: 1px solid transparent; border-radius: 8px; }
+    .test-layout .line-tabs button[aria-pressed="true"] { border-color: var(--line); background: var(--control); }
+    .test-response { margin-top: 16px; white-space: pre-wrap; overflow-wrap: anywhere; }
+    dialog.model-editor { width: min(1152px, calc(100% - 24px)); height: 92svh; }
+    dialog.key-editor { width: min(448px, calc(100% - 24px)); min-height: min(335px, calc(100svh - 24px)); }
+    dialog.channel-create { min-height: min(704px, calc(100svh - 24px)); }
+    dialog.run-drawer { inset: 8px 8px 8px auto; width: min(760px, calc(100% - 16px)); height: calc(100dvh - 16px); max-height: none; max-width: none; margin: 0; }
+    dialog::backdrop { background: #0006; backdrop-filter: blur(4px); }
+    dialog > header { flex: none; border-bottom: 1px solid var(--line); }
+    .dialog-body { min-height: 0; padding: 20px 24px; overflow: auto; }
+    :is(.member-detail, .plugin-detail, .model-editor) .dialog-body { display: flex; flex: 1; flex-direction: column; padding: 0; }
+    :is(.member-detail, .plugin-detail) .dialog-body > .line-tabs { padding-inline: 16px; }
+    .member-detail > header { display: none; }
+    .record-head { display: flex; align-items: start; gap: 12px; padding: 16px 20px; border-bottom: 1px solid var(--line); }
+    .record-head > div:first-of-type { min-width: 0; flex: 1; overflow-wrap: anywhere; }
+    .record-head .avatar { width: 40px; height: 40px; font-size: 16px; }
+    .record-head .row-actions { gap: 0; padding: 0; }
+    .record-head h2 { font-size: 18px; }
+    .record-head small { display: block; color: var(--muted); }
+    .record-summary { display: grid; gap: 10px; padding: 16px 20px 10px; }
+    .record-summary .row-actions { justify-content: start; }
+    .record-stats { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); border: 1px solid var(--line); border-radius: 16px; }
+    .record-stats > div { padding: 10px 12px; }
+    .record-stats > div + div { border-left: 1px solid var(--line); }
+    .record-stats b { display: block; font-size: 20px; }
+    .record-stats small, .record-grid dt { color: var(--muted); font-size: 12px; }
+    .record-scroll { min-height: 0; overflow: auto; padding: 16px 20px 24px; }
+    .record-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px 20px; margin: 0; }
+    .record-grid dd { font-weight: 600; }
+    .record-empty { padding: 14px; border: 1px dashed var(--line); border-radius: 10px; text-align: center; }
+    .audit-summary, .mini-card { padding: 16px; border-radius: 16px; background: var(--control); }
+    .audit-summary { background: var(--accent-soft); }
+    .audit-summary code { display: block; padding: 7px 10px; border-radius: 8px; background: var(--canvas); }
+    .audit-columns { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
+    .audit-columns small { display: block; color: var(--muted); }
+    .capability-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; }
+    .capability-grid .mini-card { border: 1px dashed var(--line); padding: 10px; }
+    .editor-fields { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+    .editor-footer { display: flex; justify-content: end; gap: 8px; padding: 14px 20px; border-top: 1px solid var(--line); }
+    .editor-layout { min-height: 0; display: grid; grid-template-columns: minmax(0, 1fr) 22rem; flex: 1; }
+    .editor-form { display: flex; flex: 1; flex-direction: column; min-height: 0; }
+    .editor-form > .line-tabs { padding-inline: 16px; }
+    .editor-form > .record-head, .editor-form > .editor-footer { padding-inline: 24px; }
+    .model-editor > header, .plugin-detail > header { display: none; }
+    .editor-layout > .record-scroll { padding: 20px 24px; }
+    .editor-layout section.stack { gap: 20px; }
+    .config-section { display: grid; gap: 12px; padding-bottom: 16px; border-bottom: 1px solid var(--line); }
+    .config-section h2 { font-size: 14px; }
+    .config-section .field { min-width: 0; }
+    .config-options { display: flex; flex-wrap: wrap; gap: 8px; }
+    .config-options label { display: flex; align-items: center; gap: 6px; }
+    .config-options input { min-height: auto; }
+    .kind-options { width: fit-content; gap: 0; border: 1px solid var(--line); border-radius: 999px; }
+    .kind-options .btn { min-width: 54px; min-height: 48px; flex-direction: column; gap: 0; border: 0; border-radius: 999px; background: transparent; color: var(--muted); }
+    .kind-options .btn:has(input:checked), .kind-options .btn:hover { background: var(--accent-soft); color: var(--ink); }
+    .kind-options .btn:has(input:focus-visible) { outline: 2px solid var(--muted); }
+    .protocol-grid { display: grid; grid-template-columns: minmax(0, .88fr) minmax(0, 1fr); align-items: start; gap: 24px; }
+    .protocol-grid .mini-card { padding: 12px; border: 1px solid var(--line); border-radius: 10px; }
+    .protocol-grid .protocol-selected { border-color: var(--muted); background: var(--accent-soft); }
+    .model-editor .config-section { margin-bottom: 8px; padding-bottom: 0; border-bottom: 0; }
+    .model-editor .editor-fields { gap: 20px; }
+    .editor-form > .record-head, .plugin-detail .record-head { min-height: 82px; }
+    .model-editor .record-head .avatar, .model-name .avatar, .editor-preview .avatar, .test-editor .avatar { border-radius: 10px; background: linear-gradient(135deg, #00c79c, #008f83); color: #fff; }
+    .model-name .avatar, .editor-preview .avatar { width: 36px; height: 36px; }
+    :is(.model-editor, .plugin-detail) .line-tabs button { min-height: 46px; }
+    .model-editor .record-scroll { scrollbar-gutter: stable; }
+    .model-logo-field { max-width: calc((100% - 20px) / 2); }
+    .channel-header-row { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) auto; gap: 8px; align-items: end; }
+    #headers-fields:not(:empty) { display: grid; gap: 8px; }
+    .model-price-card { display: grid; gap: 12px; border: 1px solid var(--line); padding: 16px; border-radius: 14px; }
+    .model-price-card .editor-fields { max-width: 468px; }
+    .model-price-card .segments { width: fit-content; }
+    .model-price-card .segment { cursor: pointer; }
+    .model-price-card .segment:has(input:checked) { background: var(--accent-soft); color: var(--ink); }
+    .model-price-card .segment:has(input:focus-visible) { outline: 2px solid var(--muted); }
+    .model-price-card .segment:has(input:disabled) { opacity: .5; cursor: default; }
+    .price-cost { justify-content: space-between; padding: 10px 12px; border: 1px solid var(--line); border-radius: 10px; background: var(--control); }
+    .model-online input, .adapter-switch, .price-cost input, .model-row-switch { appearance: none; width: 32px; height: 18px; padding: 0; border-radius: 999px; background: var(--accent-soft); border: 1px solid var(--line); }
+    :is(.model-online input, .adapter-switch, .price-cost input, .model-row-switch)::before { content: ''; display: block; width: 14px; height: 14px; margin: 1px; border-radius: 50%; background: var(--ink); }
+    :is(.model-online input, .adapter-switch, .price-cost input, .model-row-switch):checked { background: var(--accent); }
+    :is(.model-online input, .adapter-switch, .price-cost input, .model-row-switch):checked::before { margin-inline-start: auto; background: var(--on-accent); }
+    .editor-preview .mini-card { gap: 8px; border: 1px solid var(--line); background: transparent; }
+    .editor-preview .mini-card .person { min-height: 56px; padding: 8px 10px; border: 1px solid var(--line); border-radius: 12px; background: var(--accent-soft); }
+    .plugin-detail .record-head, .plugin-detail .record-scroll { padding-inline: 24px; }
+    .plugin-detail .record-scroll { align-content: start; padding-top: 20px; }
+    .plugin-detail .config-section { padding: 0; border: 0; margin-bottom: 12px; }
+    .capability-grid .mini-card { display: flex; align-items: center; gap: 12px; min-height: 80px; border-radius: 10px; background: transparent; }
+    .capability-grid .mini-card:first-child { border-style: solid; background: var(--control); }
+    .capability-grid .mini-card .avatar { border-radius: 8px; }
+    .compact-table table { min-width: 620px; }
+    .compact-table th { font-size: 12px; color: var(--muted); }
+    .compact-table .table-foot { padding: 10px 8px; }
+    .pager-status, .pager-controls { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+    .pager-controls .btn { width: 32px; padding: 0; }
+    .run-layout { grid-template-rows: auto minmax(360px, 1fr); min-height: calc(100dvh - 149px); }
+    .run-layout .record-empty { padding: 24px 12px; border-radius: 14px; }
+    #run-footer { margin-top: auto; }
+    .run-version { width: fit-content; min-width: 220px; padding: 12px 16px; }
+    .run-drawer > header { display: none; }
+    .run-drawer .dialog-body { padding: 0; }
+    .run-drawer .record-head { position: sticky; top: 0; z-index: 1; background: var(--paper); padding-inline: 16px; }
+    .run-drawer .record-head h2 { font-size: 16px; }
+    .run-drawer .run-section { padding: 16px; }
+    .run-drawer .run-summary .record-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+    .run-drawer .run-summary .mini-card { padding: 12px; border-radius: 10px; background: var(--accent-soft); }
+    .run-drawer .run-exports { display: flex; gap: 8px; padding: 8px 16px; border-block: 1px solid var(--line); }
+    .run-drawer h3 { font-size: 14px; }
+    .config-count { float: right; font-size: 12px; font-weight: 400; color: var(--muted); }
+    .editor-footer { flex-wrap: wrap; align-items: center; }
+    .editor-footer .model-online { margin-inline-end: auto; }
+    .editor-preview { align-content: start; }
+    .configuration-dialog .dialog-body { padding: 16px; }
+    .configuration-dialog .editor-footer { margin: 0 -16px -16px; }
+    #channel-form { gap: 8px; }
+    #channel-form .mini-card { padding: 10px; gap: 6px; }
+    #channel-form .record-stats > div { padding-block: 4px; }
+    #channel-form .field { gap: 4px; }
+    #channel-form .hint, #key-form .hint { font-size: 12px; }
+    input.switch { appearance: none; position: relative; display: inline-block; flex: none; width: 32px; height: 18.4px; min-height: 18.4px; padding: 0; margin: 0; border: 1px solid var(--muted); border-radius: 999px; background: var(--accent-soft); vertical-align: middle; cursor: pointer; }
+    input.switch::after { content: ''; position: absolute; top: 0; left: 0; width: 16px; height: 16px; border-radius: 50%; background: var(--muted); }
+    input.switch:checked { border-color: var(--accent); background: var(--accent); }
+    input.switch:checked::after { left: 14px; background: var(--on-accent); }
+    input.switch:disabled { opacity: .55; cursor: default; }
+    .switch-label { display: inline-flex; align-items: center; gap: 8px; }
+    .row-icon { display: inline-grid; place-items: center; vertical-align: middle; }
+    .row-icon svg { display: block; width: 16px; height: 16px; }
+    .row-menu { position: fixed; inset: 0 auto auto 0; margin: 0; padding: 4px; border: 1px solid var(--line); border-radius: 8px; color: var(--ink); background: var(--paper); box-shadow: 0 8px 24px #0004; }
+    .row-menu button { display: block; width: 100%; text-align: start; }
+    .protocol-options { display: grid; gap: 6px; align-content: start; max-height: 220px; overflow: auto; }
+    .protocol-options button { text-align: start; white-space: normal; }
+    .protocol-options [aria-pressed="true"] { background: var(--accent-soft); color: var(--ink); border-color: var(--accent); }
+    .key-editor > header { border: 0; padding-bottom: 0; }
+    .key-editor .dialog-body { flex: 1; padding: 4px 24px 16px; }
+    .key-editor .editor-footer { margin: 0 -24px -16px; }
+    #key-form { min-height: 100%; gap: 10px; }
+    #key-form .editor-footer { margin-top: auto; }
+    .editor-preview { overflow: auto; padding: 20px; border-left: 1px solid var(--line); background: color-mix(in srgb, var(--control) 20%, var(--paper)); }
+    .channel-detail { grid-template-rows: auto auto minmax(330px, 1fr); }
+    .channel-detail > .stack { align-content: start; gap: 7px; }
+    .channel-detail .data-panel { min-height: 0; }
+    .channel-meta .tag { font-size: 12px; }
+    .capability-tag { display: inline-flex; align-items: center; gap: 4px; }
+    .capability-tag svg { width: 12px; height: 12px; }
+    .capability-tag[data-kind="text"] svg { color: light-dark(oklch(50% .134 242.749), oklch(74.6% .16 232.661)); }
+    .capability-tag[data-kind="image"] svg { color: light-dark(oklch(49.1% .27 292.581), oklch(70.2% .183 293.541)); }
+    .capability-tag[data-kind="video"] svg { color: light-dark(oklch(51.4% .222 16.935), oklch(71.2% .194 13.428)); }
+    .capability-tag[data-kind="audio"] svg { color: light-dark(oklch(55.3% .195 38.402), oklch(75% .183 55.934)); }
+    .model-name, .adapter-name { text-align: start; }
+    .adapter-name .tag { font-size: 11px; font-weight: 450; }
+    [aria-label="适配器目录"] th:last-child, [data-adapter] td:last-child { text-align: end; }
+    @media (max-width: 767px) {
+      [aria-label="适配器目录"] :is(th, td).adapter-capabilities { display: none; }
+    }
+    .cell-note { display: block; color: var(--muted); font-size: 12px; }
+    @media (max-width: 620px) {
+      .editor-layout, .editor-fields { grid-template-columns: minmax(0, 1fr); }
+      .test-editor .dialog-body { display: block; }
+      .test-layout { grid-template-columns: minmax(0, 1fr); }
+      .editor-preview { display: none; }
+      .audit-columns { grid-template-columns: minmax(0, 1fr); }
+      .capability-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    }
+    .dialog-body .row-actions { justify-content: end; padding-top: 4px; }
+    .line-tabs { display: flex; flex-wrap: wrap; gap: 6px; border-bottom: 1px solid var(--line); }
+    .line-tabs button { min-height: 38px; padding: 6px 11px; border: 0; border-bottom: 2px solid transparent; background: transparent; color: var(--muted); }
+    .line-tabs button[aria-pressed="true"] { color: var(--ink); border-bottom-color: var(--ink); }
+    .identity-card { display: flex; flex-wrap: wrap; align-items: center; gap: 16px; min-height: 108px; padding: 20px; border-radius: 16px; }
+    .account-scope .inset { background: var(--canvas); }
+    .account-scope main { padding-top: 0; }
+    .account-layout > section { border-radius: 16px; }
+    .identity-card .avatar { width: 60px; height: 60px; font-size: 24px; }
+    .identity-card > div { flex: 1 1 180px; overflow-wrap: anywhere; }
+    .account-layout { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: start; gap: 12px; }
+    .status { color: var(--muted); font-size: 13px; }
+    .status[data-kind="error"] { color: var(--danger); }
+    .toast { position: fixed; z-index: 4; right: 20px; bottom: 20px; max-width: min(390px, calc(100vw - 40px)); border: 1px solid var(--line); border-radius: var(--radius); padding: 11px 15px; color: var(--ink); background: var(--paper); box-shadow: 0 8px 35px #0002; }
+    .toast:empty { display: none; }
+    .sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+    @media (hover: hover) {
+      :is(.btn, .link-btn, .nav button, .rail-toggle, .profile, .segment, .line-tabs button):enabled:hover {
+        background-color: var(--button-hover, var(--accent-soft));
+      }
+    }
+    :is(.btn, .link-btn, .nav button, .rail-toggle, .profile, .segment, .line-tabs button):enabled:active {
+      background-color: var(--button-pressed, var(--control-pressed));
+    }
+    @media (min-width: 761px) {
+      .shell.rail-collapsed { --rail-width: 58px; }
+      .rail-collapsed .rail { padding-inline: 8px; }
+      .rail-collapsed .brand { padding-inline: 5px; }
+      .rail-collapsed .nav button { justify-content: center; }
+      .rail-collapsed :is(.nav-text, .brand-text, .nav-label, .demo, .profile-text) { display: none; }
+      .rail-collapsed .profile { padding-inline: 5px; margin-top: auto; }
+      .rail-collapsed .nav + .nav-label + .nav { margin-top: 10px; }
+    }
+    .shell.assistant-open {
+      --assistant-column: min(calc(var(--assistant-width, 460px) + 8px), calc(100% - var(--rail-width) - var(--assistant-main-space)));
+    }
+    .assistant-slot { position: sticky; top: 0; align-self: start; min-width: 0; overflow: hidden; }
+    .assistant-open .inset { overflow: auto; }
+    .assistant-open .members-table { min-width: 340px; }
+    .assistant-open .crumb { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .assistant-open .canvas-launcher { position: static; margin-block-start: 8px; }
+    .assistant-open .assistant-size-handle {
+      display: block;
+      position: absolute;
+      z-index: 2;
+      inset: 8px auto auto 0;
+      width: 9px;
+      height: calc(100dvh - 16px);
+      cursor: col-resize;
+      touch-action: none;
+    }
+    .assistant-size-handle::after { content: ''; position: absolute; inset: 12px auto 12px 2px; width: 2px; border-radius: 2px; background: var(--line); }
+    .assistant-size-handle:is(:hover, :focus-visible)::after, .assistant-resizing .assistant-size-handle::after { background: light-dark(#6745cb, #ad97ff); }
+    .assistant-size-handle:focus-visible { outline-offset: -2px; }
+    .assistant-resizing { cursor: col-resize; user-select: none; }
+    @media (prefers-reduced-motion: no-preference) {
+      .shell:not(.assistant-resizing) { transition: grid-template-columns 200ms ease-out; }
+    }
+    @media (max-width: 767px) {
+      .assistant-floating { inset: auto 0 0; width: 100%; height: 82dvh; border-radius: 16px 16px 0 0; }
+      .assistant-floating .assistant-head { cursor: default; touch-action: auto; }
+    }
+    @media (max-width: 767px) and (prefers-reduced-motion: no-preference) {
+      .assistant-floating { animation-name: assistant-sheet-in; }
+    }
+    @media (max-width: 760px) {
+      .shell { --rail-width: 0px; --assistant-main-space: 112px; grid-template-columns: minmax(0, 1fr) var(--assistant-column); }
+      .inset { min-height: 100dvh; margin: 0; border: 0; border-radius: 0; box-shadow: none; }
+      .rail { display: none; position: absolute; z-index: 3; top: 56px; left: 8px; width: min(15rem, calc(100% - 16px)); height: auto; max-height: calc(100dvh - 64px); border: 1px solid var(--line); border-radius: 12px; box-shadow: 0 8px 28px #0002; }
+      .rail-open .rail { display: flex; }
+      .nav button { min-height: 44px; }
+      .demo { margin-top: 16px; }
+      .channel-layout { grid-template-columns: minmax(0, 1fr); }
+      .channel-list { min-height: 0; }
+      .account-layout { grid-template-columns: minmax(0, 1fr); }
+    }
+    @media (max-width: 900px) {
+      .members-table { min-width: 0; }
+      .members-table :is(th, td):nth-child(4) { display: none; }
+      .assistant-open .crumb :is(.crumb-org, span) { display: none; }
+    }
+    @media (max-width: 520px) {
+      .assistant-open .topbar { gap: 4px; padding-inline: 4px; }
+      .assistant-open .topbar :is(.crumb, .assistant-trigger-text) { display: none; }
+      .assistant-open .topbar :is(.rail-toggle, .btn) { width: 32px; min-height: 44px; padding-inline: 0; }
+      .assistant-open .top-tools { gap: 3px; }
+      .assistant-open main:not(:has(.canvas-demo)) { min-width: 280px; }
+      .assistant-slot .assistant-head { position: relative; gap: 4px; padding-inline: 8px; }
+      .assistant-slot .assistant-head .row-actions .btn { width: 27px; }
+      .assistant-slot .assistant-head .threads { position: static; }
+      .assistant-slot .assistant-head .assistant-menu { position: static; }
+      .assistant-slot :is(.assistant-settings, .assistant-history) { inset-inline: 8px; width: auto; }
+      .assistant-slot .discussion { padding-inline: 9px; }
+      .assistant-slot .assistant-start .btn { white-space: normal; }
+      .assistant-slot .assistant-start .suggestion-icon { flex: none; width: 24px; }
+      .assistant-slot .agent-controls { gap: 4px; }
+      .assistant-slot .context-meter { display: none; }
+      .crumb span, .crumb-org { display: none; }
+      .topbar { padding-inline: 12px; }
+      .rail-toggle { width: 44px; height: 44px; }
+      .filters { padding-inline: 12px; }
+      .search { max-width: none; }
+      .table-foot { padding-inline: 12px; }
+      .members-table th, .members-table td { padding-inline: 6px; }
+      .members-table :is(th, td):first-child { padding-inline-start: 10px; }
+      .members-table .person { gap: 5px; }
+      .members-table .avatar { display: none; }
+      .workbench { grid-template-columns: minmax(0, 1fr); }
+      .threads { border-inline-end: 0; border-bottom: 1px solid var(--line); }
+      .btn, .segment, input, select, textarea { min-height: 44px; }
+      .audit-table :is(th, td):nth-child(5) { display: none; }
+      .audit-table :is(th, td) { padding-inline: 5px; }
+      .audit-table :is(th, td):first-child { padding-inline-start: 10px; }
+      .login { padding: 16px; }
+    }
+  </style>
+</head>
+<body>
+  <div class="shell" id="shell">
+    <aside class="rail" id="rail" aria-label="工作区">
+      <div class="brand"><span class="mark" aria-hidden="true">M</span><span class="brand-text">MIDR<small>平台工作区</small></span></div>
+      <p class="nav-label" data-admin-nav id="config-label">AI 配置</p>
+      <nav class="nav" data-admin-nav aria-labelledby="config-label">
+        <button type="button" data-page="adapters" aria-label="适配器" title="适配器"><span class="nav-icon" aria-hidden="true">⊞</span><span class="nav-text">适配器</span></button>
+        <button type="button" data-page="models" aria-label="模型渠道" title="模型渠道"><span class="nav-icon" aria-hidden="true">◇</span><span class="nav-text">模型渠道</span></button>
+        <button type="button" data-page="runs" aria-label="运行记录" title="运行记录"><span class="nav-icon" aria-hidden="true">◷</span><span class="nav-text">运行记录</span></button>
+      </nav>
+      <p class="nav-label" data-admin-nav id="members-label">用户</p>
+      <nav class="nav" data-admin-nav aria-labelledby="members-label">
+        <button type="button" data-page="members" aria-label="成员管理" title="成员管理"><span class="nav-icon" aria-hidden="true">◎</span><span class="nav-text">成员管理</span></button>
+      </nav>
+      <p class="nav-label" data-admin-nav id="audit-label">日志管理</p>
+      <nav class="nav" data-admin-nav aria-labelledby="audit-label">
+        <button type="button" data-page="audit" aria-label="操作审计" title="操作审计"><span class="nav-icon" aria-hidden="true">▤</span><span class="nav-text">操作审计</span></button>
+      </nav>
+      <p class="nav-label" id="workspace-label">工作区</p>
+      <nav class="nav" aria-labelledby="workspace-label">
+        <button type="button" data-page="agent" aria-label="小灵会话" title="小灵会话"><span class="nav-icon assistant-brand" aria-hidden="true"></span><span class="nav-text">小灵会话</span></button>
+        <button type="button" data-page="canvas" aria-label="小灵悬浮窗" title="小灵悬浮窗"><span class="nav-icon" aria-hidden="true">▱</span><span class="nav-text">小灵悬浮窗</span></button>
+      </nav>
+      <details class="demo">
+        <summary>原型预览</summary>
+        <div class="demo-actions">
+          <label for="identity">预览身份</label>
+          <select id="identity">
+            <option value="owner">所有者 · 章宁</option>
+            <option value="admin">管理员 · 陈墨</option>
+            <option value="member">成员 · 林青</option>
+            <option value="guest">访客</option>
+          </select>
+          <button class="btn" id="reset" type="button">恢复样例数据</button>
+          <a href="平台基础能力.md">查看设计方案</a>
+        </div>
+      </details>
+      <button class="profile" id="profile" type="button" aria-label="打开账户设置" title="打开账户设置">
+        <span class="avatar" id="profile-avatar" aria-hidden="true">章</span><span class="profile-text"><strong id="profile-name">章宁</strong><small id="profile-role">所有者</small></span>
+      </button>
+    </aside>
+    <div class="inset">
+      <header class="stage-bar" id="stage-bar" hidden>
+        <div class="brand"><span class="mark" aria-hidden="true">M</span> MIDR</div>
+        <button class="link-btn" type="button" data-action="open-login">登录</button>
+      </header>
+      <header class="topbar" id="topbar">
+        <button class="rail-toggle" id="rail-toggle" type="button" aria-label="折叠侧栏" aria-controls="rail"><span aria-hidden="true"></span></button>
+        <div class="crumb"><b class="crumb-org" id="crumb-group">用户</b><span aria-hidden="true">›</span><b id="crumb-title">成员管理</b></div>
+        <div class="top-tools"><button class="btn" type="button" id="assistant-trigger" data-action="toggle-assistant" aria-controls="assistant-drawer" aria-expanded="false">小灵</button><button class="btn" id="theme" type="button" aria-label="切换至浅色主题" title="切换主题">☾</button></div>
+      </header>
+      <main id="main"></main>
+    </div>
+    <div class="assistant-slot">
+      <div class="assistant-size-handle" id="assistant-size-handle" role="separator" tabindex="0" aria-label="调整小灵抽屉宽度" aria-orientation="vertical" aria-controls="assistant-drawer" aria-valuemin="320" aria-valuemax="560" aria-valuenow="460" title="拖动调宽，双击恢复默认宽度"></div>
+      <aside class="assistant-drawer" id="assistant-drawer" aria-label="小灵侧滑抽屉" hidden></aside>
+    </div>
+  </div>
+  <section class="assistant-drawer assistant-floating" id="assistant-floating" role="dialog" aria-label="小灵悬浮窗" hidden></section>
+  <dialog id="dialog" aria-labelledby="dialog-title">
+    <header class="surface-head"><h2 id="dialog-title"></h2><button type="button" class="btn row-trigger" id="close-dialog" aria-label="关闭对话框">×</button></header>
+    <div class="dialog-body" id="dialog-body"></div>
+  </dialog>
+  <div class="row-menu" id="row-menu" popover></div>
+  <p class="toast" id="notice" role="status"></p>
+  <script type="application/json" id="builtin-adapters">
+  [
+    {"apiVersion":1,"key":"agnes-image","name":"Agnes AI · 图片","version":"1.0.1","vendor":"agnes","description":"Agnes AI 图片生成：文生图、图生图、多图合成（同步，支持 URL 与 base64）","auth":{"type":"bearer"},"endpoints":{"image":{"mode":"sync","method":"POST","path":"/v1/images/generations"}},"channelSettings":{"as":{"type":"enum","label":"参考图传输格式","description":"选择图片、视频和音频引用的传输格式，默认使用存储 URL。","options":["url","dataUrl","base64"],"required":true,"default":"url"}}},
+    {"apiVersion":1,"key":"agnes-video","name":"Agnes AI · 视频","version":"1.0.1","vendor":"agnes","description":"Agnes AI 视频生成：文生视频、首尾帧、图片/音频/视频参考（异步轮询，完成后按 url 取片）","auth":{"type":"bearer"},"channelSettings":{"as":{"type":"enum","label":"素材传输格式","description":"选择图片、视频和音频引用的传输格式，默认使用存储 URL。","options":["url","dataUrl","base64"],"required":true,"default":"url"}},"endpoints":{"video":{"mode":"async","method":"POST","path":"/v1/videos"}},"poll":{"firstDelay":5,"interval":3,"maxInterval":10,"jitter":0.2}},
+    {"apiVersion":1,"key":"alibaba-image","name":"阿里云百炼 · 图片","version":"1.1.1","vendor":"alibaba","description":"对接阿里云百炼 DashScope 图片：万相图片、千问图像、Z-Image","auth":{"type":"bearer"},"channelSettings":{"as":{"type":"enum","label":"素材传输格式","description":"选择图片、视频和音频引用的传输格式，默认使用存储 URL。","options":["url","dataUrl","base64"],"required":true,"default":"url"}},"endpoints":{"image":{"mode":"async","method":"POST","path":"/api/v1/services/aigc/…"}},"poll":{"firstDelay":10,"interval":8,"maxInterval":20,"jitter":0.2}},
+    {"apiVersion":1,"key":"alibaba-video","name":"阿里云百炼 · 视频","version":"1.1.1","vendor":"alibaba","description":"对接阿里云百炼 DashScope 万相视频：文生 / 图生 / 首尾帧 / 数字人","auth":{"type":"bearer"},"endpoints":{"video":{"mode":"async","method":"POST","path":"/api/v1/services/aigc/…/video-synthesis"}},"channelSettings":{"as":{"type":"enum","label":"素材传输格式","description":"选择图片、视频和音频引用的传输格式，默认使用存储 URL。","options":["url","dataUrl","base64"],"required":true,"default":"url"}},"poll":{"firstDelay":10,"interval":8,"maxInterval":20,"jitter":0.2}},
+    {"apiVersion":1,"key":"anthropic","name":"Anthropic","version":"1.1.0","vendor":"anthropic","description":"对接 Anthropic 官方 Messages API：Claude 文本模型（同步，支持图片输入）","auth":{"type":"header","name":"x-api-key"},"endpoints":{"text":{"mode":"sync","method":"POST","path":"/v1/messages"}},"import":{"args":{}}},
+    {"apiVersion":1,"key":"doubao-audio","name":"豆包（火山语音） · 音频","version":"1.1.1","vendor":"volcengine","description":"火山引擎豆包语音 Seed Audio 音频生成（同步）","auth":{"type":"header","name":"X-Api-Key"},"channelSettings":{"as":{"type":"enum","label":"素材传输格式","description":"选择图片、视频和音频引用的传输格式，默认使用存储 URL。","options":["url","dataUrl","base64"],"required":true,"default":"url"}},"endpoints":{"audio":{"mode":"sync","method":"POST","path":"/api/v3/tts/create"}}},
+    {"apiVersion":1,"key":"doubao-image","name":"豆包（火山方舟） · 图片","version":"1.1.1","vendor":"volcengine","description":"火山引擎豆包 Seedream 图片生成（同步）","auth":{"type":"bearer"},"channelSettings":{"as":{"type":"enum","label":"素材传输格式","description":"选择图片、视频和音频引用的传输格式，默认使用存储 URL。","options":["url","dataUrl","base64"],"required":true,"default":"url"}},"endpoints":{"image":{"mode":"sync","method":"POST","path":"/api/v3/images/generations"}}},
+    {"apiVersion":1,"key":"doubao-video","name":"豆包（火山方舟） · 视频","version":"1.2.2","vendor":"volcengine","description":"火山引擎豆包 Seedance 视频生成（异步）","auth":{"type":"bearer"},"channelSettings":{"as":{"type":"enum","label":"素材传输格式","description":"选择图片、视频和音频引用的传输格式，默认使用存储 URL。","options":["url","dataUrl","base64"],"required":true,"default":"url"}},"endpoints":{"video":{"mode":"async","method":"POST","path":"/api/v3/contents/generations/tasks"}},"poll":{"firstDelay":15,"interval":10,"maxInterval":20,"jitter":0.2}},
+    {"apiVersion":1,"key":"google","name":"Google Veo (Gemini API)","version":"1.1.0","vendor":"google","description":"Google Veo 视频生成（文生视频、图生视频），Gemini API 版本","auth":{"type":"header","name":"x-goog-api-key"},"endpoints":{"video":{"mode":"async","method":"POST","path":"/{apiVersion}/models/{model}:predictLongRunning"}},"channelSettings":{"apiVersion":{"type":"enum","label":"接口版本","options":["v1beta","v1"],"default":"v1beta"}},"poll":{"firstDelay":15,"interval":10,"maxInterval":20,"jitter":0.2}},
+    {"apiVersion":1,"key":"hailuo","name":"MiniMax 海螺","version":"1.1.1","vendor":"minimax","description":"对接 MiniMax 海螺视频：文生视频、图生视频、主体参考，以及 MiniMax-H3 多模态参考生视频（异步）","auth":{"type":"bearer"},"channelSettings":{"as":{"type":"enum","label":"素材传输格式","description":"选择图片、视频和音频引用的传输格式，默认使用存储 URL。","options":["url","dataUrl","base64"],"required":true,"default":"url"}},"endpoints":{"video":{"mode":"async","method":"POST","path":"/v1/video_generation"}},"poll":{"firstDelay":20,"interval":10,"maxInterval":20,"jitter":0.2}},
+    {"apiVersion":1,"key":"incho","name":"音潮 Incho","version":"1.1.0","vendor":"incho","description":"音潮 Incho 音乐生成（提示词生成歌曲、多语种人声，异步）","auth":{"type":"bearer"},"endpoints":{"audio":{"mode":"async","method":"POST","path":"/api/v1/song/generate"}},"poll":{"firstDelay":15,"interval":8,"maxInterval":20,"jitter":0.2}},
+    {"apiVersion":1,"key":"jimeng","name":"即梦（火山引擎）","version":"1.1.0","vendor":"volcengine","description":"对接火山引擎即梦视频：文生视频（V4 签名，Key 填 AccessKeyId|SecretAccessKey，异步）","auth":{"type":"custom"},"endpoints":{"video":{"mode":"async","method":"POST","path":"/?Action=CVSync2AsyncSubmitTask"}},"poll":{"firstDelay":20,"interval":8,"maxInterval":20,"jitter":0.2}},
+    {"apiVersion":1,"key":"kling","name":"可灵 Kling","version":"1.1.1","vendor":"kling","description":"快手可灵视频生成：文生视频、图生视频（含首尾帧），异步轮询出片","auth":{"type":"custom"},"channelSettings":{"as":{"type":"enum","label":"素材传输格式","description":"选择图片、视频和音频引用的传输格式，默认使用存储 URL。","options":["url","dataUrl","base64"],"required":true,"default":"url"}},"endpoints":{"video":{"mode":"async","method":"POST","path":"/v1/videos/text2video"}},"poll":{"firstDelay":15,"interval":10,"maxInterval":30,"jitter":0.2}},
+    {"apiVersion":1,"key":"new-api-video","name":"New API 视频","version":"1.1.1","vendor":"new-api","description":"New API 网关的 OpenAI 视频协议：文生视频、图生视频、多图 / 视频 / 音频参考（异步，完成后下载 mp4）","auth":{"type":"bearer"},"channelSettings":{"as":{"type":"enum","label":"素材传输格式","description":"选择图片、视频和音频引用的传输格式，默认使用存储 URL。","options":["url","dataUrl","base64"],"required":true,"default":"url"}},"endpoints":{"video":{"mode":"async","method":"POST","path":"/v1/videos"}},"poll":{"firstDelay":15,"interval":10,"maxInterval":30,"jitter":0.2}},
+    {"apiVersion":1,"key":"openai-chat-image","name":"OpenAI 兼容 · 对话生图","version":"1.2.1","vendor":"openai","description":"对接用 Chat Completions 出图的 OpenAI 兼容网关（如 nano-banana）：文生图与参考图生图（同步，只支持返回图片 URL 的网关）","auth":{"type":"bearer"},"endpoints":{"image":{"mode":"sync","method":"POST","path":"/v1/chat/completions"}},"channelSettings":{"pathPrefix":{"type":"string","label":"接口路径前缀","description":"接口路径里版本段的前缀，默认 /v1；上游是 /v4、/api/v3 之类时改成对应值；上游路径不带版本段就填 /","default":"/v1"},"as":{"type":"enum","label":"参考图传输格式","description":"选择图片、视频和音频引用的传输格式，默认使用存储 URL。","options":["url","dataUrl","base64"],"required":true,"default":"url"}}},
+    {"apiVersion":1,"key":"openai-image","name":"OpenAI · 图片","version":"1.3.0","vendor":"openai","description":"对接 OpenAI Images API：文生图与图片编辑（同步，支持 URL 与 base64 图片）","auth":{"type":"bearer"},"endpoints":{"image":{"mode":"sync","method":"POST","path":"/v1/images/generations"}},"channelSettings":{"pathPrefix":{"type":"string","label":"接口路径前缀","description":"接口路径里版本段的前缀，默认 /v1；上游是 /v4、/api/v3 之类时改成对应值；上游路径不带版本段就填 /","default":"/v1"}}},
+    {"apiVersion":1,"key":"openai","name":"OpenAI","version":"1.2.1","vendor":"openai","description":"对接 OpenAI 官方接口：文本（Responses / Chat Completions 可选，同步）","auth":{"type":"bearer"},"endpoints":{"text":{"mode":"sync","method":"POST","path":"/v1/responses"}},"channelSettings":{"api":{"type":"enum","label":"接口","description":"responses：官方推荐的 Responses 接口；chat_completions：只支持 Chat Completions 的网关选这个","options":["responses","chat_completions"],"default":"responses"},"pathPrefix":{"type":"string","label":"接口路径前缀","description":"接口路径里版本段的前缀，默认 /v1；上游是 /v4、/api/v3 之类时改成对应值；上游路径不带版本段就填 /","default":"/v1"},"as":{"type":"enum","label":"参考图传输格式","description":"选择图片、视频和音频引用的传输格式，默认使用存储 URL。","options":["url","dataUrl","base64"],"required":true,"default":"url"}},"import":{"args":{}}},
+    {"apiVersion":1,"key":"sora","name":"Sora","version":"1.1.0","vendor":"openai","description":"OpenAI Sora 视频生成：文生视频、图生视频（异步，完成后下载 mp4）","auth":{"type":"bearer"},"endpoints":{"video":{"mode":"async","method":"POST","path":"/v1/videos"}},"poll":{"firstDelay":15,"interval":10,"maxInterval":30,"jitter":0.2}},
+    {"apiVersion":1,"key":"sunoapi-lyrics","name":"SunoAPI 歌词","version":"1.1.0","vendor":"sunoapi","description":"SunoAPI 项目：歌词生成（文本），异步","auth":{"type":"bearer"},"endpoints":{"text":{"mode":"async","method":"POST","path":"/suno/submit/LYRICS"}},"poll":{"firstDelay":10,"interval":6,"maxInterval":15,"jitter":0.2}},
+    {"apiVersion":1,"key":"sunoapi-music","name":"SunoAPI 音乐","version":"1.1.0","vendor":"sunoapi","description":"SunoAPI 项目：音乐生成（音频），异步","auth":{"type":"bearer"},"endpoints":{"audio":{"mode":"async","method":"POST","path":"/suno/submit/MUSIC"}},"poll":{"firstDelay":10,"interval":6,"maxInterval":15,"jitter":0.2}},
+    {"apiVersion":1,"key":"vertex-ai","name":"Google Veo (Vertex AI)","version":"1.1.0","vendor":"google","description":"Google Veo 视频生成（文生视频、图生视频），Vertex AI 版本，服务账号鉴权","auth":{"type":"custom"},"endpoints":{"video":{"mode":"async","method":"POST","path":"/v1/projects/{project}/locations/{location}/…:predictLongRunning"}},"channelSettings":{"location":{"type":"string","label":"区域（location）","default":"us-central1"},"storageUri":{"type":"string","label":"输出目录（gs://bucket/prefix/）"},"tokenUrl":{"type":"string","label":"令牌地址（高级）","default":"https://oauth2.googleapis.com/token"},"gcsBaseUrl":{"type":"string","label":"GCS 下载地址（高级）","default":"https://storage.googleapis.com"}},"poll":{"firstDelay":15,"interval":10,"maxInterval":20,"jitter":0.2}},
+    {"apiVersion":1,"key":"vidu","name":"生数 Vidu","version":"1.1.1","vendor":"vidu","description":"生数 Vidu 视频生成：文生视频、图生视频、首尾帧、参考生视频，异步轮询出片","auth":{"type":"custom"},"channelSettings":{"as":{"type":"enum","label":"素材传输格式","description":"选择图片、视频和音频引用的传输格式，默认使用存储 URL。","options":["url","dataUrl","base64"],"required":true,"default":"url"}},"endpoints":{"video":{"mode":"async","method":"POST","path":"/ent/v2/text2video"}},"poll":{"firstDelay":15,"interval":10,"maxInterval":30,"jitter":0.2}},
+    {"apiVersion":1,"key":"xai","name":"xAI","version":"1.1.1","vendor":"xai","description":"xAI Grok Imagine 视频：文生、图生、参考生视频，视频编辑与延长（异步）","auth":{"type":"bearer"},"channelSettings":{"as":{"type":"enum","label":"素材传输格式","description":"选择图片、视频和音频引用的传输格式，默认使用存储 URL。","options":["url","dataUrl","base64"],"required":true,"default":"url"}},"endpoints":{"video":{"mode":"async","method":"POST","path":"/v1/videos/generations"}},"poll":{"firstDelay":10,"interval":6,"maxInterval":20,"jitter":0.2}}
+  ]
+  </script>
+  <script>
+    const byId = (id) => document.getElementById(id);
+    const main = byId('main');
+    const dialog = byId('dialog');
+    const pageNames = { members: '成员管理', models: '模型渠道', adapters: '适配器', runs: '运行记录', agent: '小灵会话', canvas: '小灵悬浮窗', audit: '操作审计', account: '账户设置', login: '登录' };
+    const pageGroups = { members: '用户', models: 'AI 配置', adapters: 'AI 配置', runs: 'AI 配置', audit: '日志管理' };
+    const adminPages = new Set(Object.keys(pageGroups));
+    const compact = matchMedia('(max-width: 760px)');
+    const shell = byId('shell');
+    const railToggle = byId('rail-toggle');
+    const assistantDrawer = byId('assistant-drawer');
+    const assistantFloating = byId('assistant-floating');
+    const assistantSizeHandle = byId('assistant-size-handle');
+    const assistantWidth = { min: 320, max: 560, default: 460 };
+    const assistantTrigger = byId('assistant-trigger');
+    const assistantPanel = () => !assistantFloating.hidden ? assistantFloating : !assistantDrawer.hidden ? assistantDrawer : null;
+    const agentSurface = () => assistantPanel() ?? main;
+    const threadSlot = () => data.page === 'canvas' ? 'canvasThreadId' : 'threadId';
+    const roleNames = { owner: '所有者', admin: '管理员', member: '成员', guest: '访客' };
+    const stateNames = { active: '正常', invited: '待接受', disabled: '已停用' };
+    const stateTones = { active: 'ok', invited: 'wait', disabled: 'error' };
+    const runTones = { running: 'wait', succeeded: 'ok', cancelled: '' };
+    const runNames = { running: '运行中', succeeded: '已完成', cancelled: '已取消' };
+    const roleIds = { owner: 'owner', admin: 'admin', member: 'lin' };
+    const demoPassword = 'demo-example-only';
+    const pageSize = 5;
+    let data;
+    let noticeTimer;
+    let returnFocus;
+    let rowMenuAnchor;
+
+    const escapeHTML = (value) => String(value).replace(/[&<>"']/g, (character) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[character]);
+    const pill = (label, tone = '') => `<span class="pill ${tone}">${label}</span>`;
+    const action = (label, name, style = '', disabled = false) => `<button class="btn ${style}" type="button" data-action="${name}"${disabled ? ' disabled' : ''}>${label}</button>`;
+    const iconPaths = {
+      more: '<circle cx="5" cy="12" r="1"/><circle cx="12" cy="12" r="1"/><circle cx="19" cy="12" r="1"/>',
+      eye: '<path d="M2 12s3.6-6 10-6 10 6 10 6-3.6 6-10 6S2 12 2 12Z"/><circle cx="12" cy="12" r="2.5"/>',
+      test: '<path d="m14 4 6 6m-2-2L7 19a2.8 2.8 0 0 1-4-4L14 4M8 10l6 6"/>',
+      trash: '<path d="M3 6h18m-2 0-1 14H6L5 6m4 0V3h6v3m-5 4v6m4-6v6"/>',
+      logout: '<path d="M10 17l5-5-5-5m5 5H3m9-8h8v16h-8"/>',
+      float: '<rect x="2" y="5" width="20" height="14" rx="2"/><rect x="12" y="11" width="7" height="5" rx="1"/>',
+      dock: '<rect x="2" y="5" width="20" height="14" rx="2"/><path d="M15 5v14"/>',
+    };
+    const iconAction = (label, name, icon, attributes = '') => `<button class="btn row-trigger row-icon" type="button" data-action="${name}" aria-label="${escapeHTML(label)}" title="${escapeHTML(label)}" ${attributes}><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">${iconPaths[icon]}</svg></button>`;
+    const switchControl = (label, checked, attributes = '', visible = false) => `<label class="switch-label"><input class="switch" type="checkbox" role="switch" aria-label="${escapeHTML(label)}" ${checked ? 'checked' : ''} ${attributes}>${visible ? escapeHTML(label) : ''}</label>`;
+    const heading = (title, description, buttons = '') => `<div class="page-head"><div><h1 tabindex="-1">${title}</h1><p>${description}</p></div>${buttons}</div>`;
+    const searchInput = (id, label, value = '', shortcut = false) => `<label class="search"><span aria-hidden="true">⌕</span><input id="${id}" type="search" aria-label="${label}" placeholder="${label}" value="${escapeHTML(value)}">${shortcut ? '<kbd aria-hidden="true">/</kbd>' : ''}</label>`;
+    const tabButtons = (name, label, tabs, selected) => `<div class="line-tabs" role="group" aria-label="${label}">${Object.entries(tabs).map(([value, title]) => `<button type="button" data-action="${name}" data-value="${value}" aria-pressed="${value === selected}">${title}</button>`).join('')}</div>`;
+    const recordGrid = (entries) => `<dl class="record-grid">${entries.map(([label, value]) => `<div><dt>${label}</dt><dd>${value}</dd></div>`).join('')}</dl>`;
+    const editorFooter = (label = '保存') => `<footer class="editor-footer">${action('取消', 'close')}<button class="btn primary" type="submit">${label}</button></footer>`;
+    const field = (label, name, value = '', attributes = '') => `<label class="field">${label}<input name="${name}" value="${escapeHTML(value)}" ${attributes}></label>`;
+    const modelKinds = { text: '文本', image: '图片', video: '视频', audio: '音频', agent: 'Agent' };
+    const capabilityIcons = {
+      text: '<path d="M4 7V4h16v3M9 20h6M12 4v16"/>',
+      image: '<rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><path d="m21 15-5-5L5 21"/>',
+      video: '<path d="M4 11h16a1 1 0 0 1 1 1v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-8m0 0-1-4a2 2 0 0 1 1.5-2.4l13.8-3.3a2 2 0 0 1 2.4 1.5l1 3.9L3 11m4-7 3 5m4-7 3 5"/>',
+      audio: '<path d="M2 10v4m4-7v10m4-14v18m4-13v8m4-11v14m4-9v4"/>',
+    };
+    function capabilityTag(kind) {
+      const label = escapeHTML(modelKinds[kind] ?? kind);
+      if (!Object.hasOwn(capabilityIcons, kind)) return `<span class="tag">${label}</span>`;
+      return `<span class="tag capability-tag" data-kind="${kind}"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${capabilityIcons[kind]}</svg>${label}</span>`;
+    }
+    const demoAgentModel = { key: 'agent-demo-mock', name: '小灵演示模型', tokens: 4096 };
+    const mockAdapter = { key: 'mock', name: 'Mock', version: '1.0.0', apiVersion: 1, auth: { type: 'none' }, endpoints: { text: { mode: 'sync', method: 'POST', path: '/text' } } };
+    const adapters = [mockAdapter, ...JSON.parse(document.getElementById('builtin-adapters').textContent)];
+    const adapterByKey = (key) => adapters.find((item) => item.key === key);
+    const modelAdapter = () => data.modelRemoved || data.modelConfig.kind === 'agent' ? undefined : adapterByKey(data.modelConfig.settings?.protocolKey ?? 'mock');
+    const routeOf = (endpoint) => [endpoint?.method, endpoint?.path].filter(Boolean).join(' ') || '—';
+    const modeOf = (endpoint) => endpoint?.mode === 'async' ? '异步' : '同步';
+    const authOf = (adapter) => ({ none: '无需鉴权', bearer: 'Bearer Token', signature: '签名' })[adapter.auth?.type] ?? adapter.auth?.type ?? '—';
+    const selectField = (label, name, choices, value, attributes = '') => `<label class="field">${label}<select name="${name}" ${attributes}>${Object.entries(choices).map(([key, text]) => `<option value="${escapeHTML(key)}" ${key === value ? 'selected' : ''}>${escapeHTML(text)}</option>`).join('')}</select></label>`;
+    const configSection = (title, fields, attributes = '') => `<div class="config-section" ${attributes}><h2>${title}</h2>${fields}</div>`;
+    const pageFooter = (count) => `<div class="table-foot"><div class="pager-status"><select aria-label="每页条数"><option>20</option></select><span>每页条数</span><span>共 ${count} 条</span></div><div class="pager-controls"><span>第 1 / 1 页</span>${[['«', '第一页'], ['‹', '上一页'], ['1', '第 1 页'], ['›', '下一页'], ['»', '最后一页']].map(([icon, label]) => `<button class="btn ${icon === '1' ? 'primary' : ''}" type="button" aria-label="${label}" ${icon === '1' ? 'aria-current="page"' : 'disabled'}>${icon}</button>`).join('')}</div></div>`;
+    const passwordOf = (member) => member.demoPassword ?? demoPassword;
+    const displayTime = (date) => new Intl.DateTimeFormat('zh-CN', { dateStyle: 'short', timeStyle: 'short' }).format(date);
+    const me = () => data.members.find((member) => member.id === roleIds[data.identity] && member.state === 'active');
+    const isOwner = () => me()?.role === 'owner';
+    const hasAdmin = () => ['owner', 'admin'].includes(me()?.role);
+    const canEditMember = (member) => member.role !== 'owner' && (isOwner() || (hasAdmin() && member.role === 'member'));
+    const selectedThread = () => currentThreads().find((thread) => thread.id === data[threadSlot()]);
+    const currentThreads = () => data.threads.filter((thread) => thread.owner === me()?.id && Boolean(thread.canvas) === (data.page === 'canvas'));
+
+    function initialData() {
+      return {
+        page: 'members', identity: 'owner', model: 'draft', search: '', stateFilter: '', roleFilter: '', pageIndex: 0,
+        disabledAdapters: new Set(), adapterPage: 0, adapterPageSize: 20, showAssistantActivity: true,
+        otherSessions: new Set(['owner', 'admin', 'lin']), nextMember: 7, nextThread: 1, threadId: '', canvasThreadId: '', assistantDrafts: {}, threads: [], runs: [],
+        loginOpen: false, accountTab: 'profile', auditSearch: '', auditModule: '', auditRange: '30', runFilter: '', channelSearch: '',
+        channel: { name: '本地 Mock', endpoint: 'mock://local', limit: '', keySet: false, enabled: true },
+        modelConfig: { name: 'Mock 文本模型', key: 'platform-text', description: '', order: 100, tokens: 4096 },
+        members: [
+          { id: 'owner', name: '章宁', email: 'ning.zhang@example.test', role: 'owner', state: 'active', color: 'purple', date: '12 月 03 日' },
+          { id: 'admin', name: '陈墨', email: 'mo.chen@example.test', role: 'admin', state: 'active', color: 'blue', date: '12 月 03 日' },
+          { id: 'lin', name: '林青', email: 'qing.lin@example.test', role: 'member', state: 'active', color: 'green', date: '12 月 02 日' },
+          { id: 'xu', name: '许言', email: 'yan.xu@example.test', role: 'member', state: 'invited', color: 'gold', date: '12 月 02 日' },
+          { id: 'zhou', name: '周晴', email: 'qing.zhou@example.test', role: 'member', state: 'disabled', color: 'pink', date: '12 月 01 日' },
+          { id: 'lu', name: '陆远', email: 'yuan.lu@example.test', role: 'member', state: 'active', color: 'blue', date: '12 月 01 日' },
+        ],
+        audit: [
+          { actor: '陈墨', action: '发出成员邀请', target: '许言', time: new Date(Date.now() - 2 * 86400000), module: 'member' },
+          { actor: '章宁', action: '停用成员', target: '周晴', time: new Date(Date.now() - 5 * 86400000), module: 'member' },
+        ],
+      };
+    }
+
+    function notify(message) {
+      clearTimeout(noticeTimer);
+      byId('notice').textContent = message;
+      noticeTimer = setTimeout(() => { byId('notice').textContent = ''; }, 4500);
+    }
+
+    function audit(operation, target, module = 'member') {
+      data.audit.unshift({ actor: me()?.name ?? '访客', action: operation, target, time: new Date(), module });
+    }
+
+    function syncRailToggle() {
+      const expanded = compact.matches ? shell.classList.contains('rail-open') : !shell.classList.contains('rail-collapsed');
+      railToggle.setAttribute('aria-expanded', String(expanded));
+      railToggle.setAttribute('aria-label', expanded ? '折叠侧栏' : '展开侧栏');
+    }
+
+    function showPage(page, focus = true, syncHash = true) {
+      byId('row-menu').hidePopover();
+      if (!Object.hasOwn(pageNames, page)) page = 'members';
+      if (!me()) page = 'login';
+      if (!hasAdmin() && adminPages.has(page)) page = 'agent';
+      if (me() && page === 'login') page = 'account';
+      closeAssistant();
+      shell.classList.remove('rail-open');
+      syncRailToggle();
+      data.page = page;
+      if (syncHash && location.hash !== `#${page}`) location.hash = page;
+      render();
+      if (focus) main.querySelector('h1')?.focus();
+    }
+
+    function render() {
+      const user = me();
+      shell.classList.toggle('signed-out', !user);
+      shell.classList.toggle('account-scope', data.page === 'account');
+      byId('rail').hidden = !user;
+      byId('topbar').hidden = !user;
+      byId('stage-bar').hidden = Boolean(user);
+      assistantTrigger.hidden = ['agent', 'canvas'].includes(data.page);
+      assistantTrigger.setAttribute('aria-label', '小灵');
+      assistantTrigger.innerHTML = `${assistantBrand()}<span class="assistant-trigger-text">小灵</span>`;
+      document.querySelectorAll('[data-admin-nav]').forEach((item) => { item.hidden = !hasAdmin(); });
+      byId('identity').value = data.identity;
+      byId('crumb-group').textContent = pageGroups[data.page] ?? '工作区';
+      byId('crumb-title').textContent = pageNames[data.page];
+      byId('profile-name').textContent = user?.name ?? '未登录';
+      byId('profile-role').textContent = roleNames[user?.role ?? 'guest'];
+      byId('profile-avatar').textContent = user?.name[0] ?? '访';
+      byId('profile').setAttribute('aria-label', user ? '打开账户设置' : '打开登录页');
+      for (const button of document.querySelectorAll('[data-page]')) {
+        const page = button.dataset.page;
+        if (button.closest('.nav') && page === data.page) button.setAttribute('aria-current', 'page');
+        else button.removeAttribute('aria-current');
+      }
+      const pages = { members: membersPage, models: modelsPage, adapters: adaptersPage, runs: runsPage, agent: agentPage, canvas: canvasPage, audit: auditPage, account: accountPage, login: loginPage };
+      pages[data.page]();
+    }
+
+    function membersPage() {
+      main.innerHTML = `${heading('成员管理', '', action('＋ 邀请成员', 'invite', 'primary'))}
+        <section class="surface data-panel" aria-label="组织成员">
+          <div class="filters">
+            ${searchInput('search', '搜索姓名或邮箱', data.search, true)}
+            <div class="segments" role="group" aria-label="按状态筛选">
+              ${Object.entries({ '': '全部', ...stateNames }).map(([state, label]) => `<button class="segment" type="button" data-state-filter="${state}" aria-pressed="${state === data.stateFilter}">${label}</button>`).join('')}
+            </div>
+            <select id="role-filter" aria-label="按角色筛选"><option value="">全部角色</option><option value="owner">所有者</option><option value="admin">管理员</option><option value="member">成员</option></select>
+            <span id="member-count" class="filter-count hint" role="status"></span>
+          </div>
+          <div class="table-wrap" tabindex="0" role="region" aria-label="组织成员表格"><table class="members-table"><thead><tr><th scope="col">成员</th><th scope="col">角色</th><th scope="col">状态</th><th scope="col">最近更新</th><th scope="col"><span class="sr-only">操作</span></th></tr></thead><tbody id="rows"></tbody></table></div>
+          <div class="table-foot"><span id="results"></span><div class="row-actions">${action('上一页', 'prev')}<span id="page-number" class="tag"></span>${action('下一页', 'next')}</div></div>
+        </section>`;
+      byId('role-filter').value = data.roleFilter;
+      renderMemberRows();
+    }
+
+    function memberMatches() {
+      const query = data.search.trim().toLowerCase();
+      return data.members.filter((member) => (
+        `${member.name} ${member.email}`.toLowerCase().includes(query) &&
+        (!data.roleFilter || data.roleFilter === member.role) && (!data.stateFilter || data.stateFilter === member.state)
+      ));
+    }
+
+    function renderMemberRows() {
+      const results = memberMatches();
+      const lastPage = Math.max(0, Math.ceil(results.length / pageSize) - 1);
+      data.pageIndex = Math.min(data.pageIndex, lastPage);
+      const start = data.pageIndex * pageSize;
+      byId('rows').innerHTML = results.slice(start, start + pageSize).map((member) => `<tr>
+        <td><button class="person person-button" type="button" data-action="member" data-id="${member.id}" aria-haspopup="dialog"><span class="avatar ${member.color}" aria-hidden="true">${escapeHTML(member.name[0])}</span><span><b>${escapeHTML(member.name)}</b><small>${escapeHTML(member.email)}</small></span></button></td>
+        <td><span class="tag">${roleNames[member.role]}</span></td><td>${pill(stateNames[member.state], stateTones[member.state])}</td><td class="hint">${member.date}</td>
+        <td>${iconAction(`成员操作 · ${member.name}`, 'row-menu', 'more', `data-id="${member.id}" data-menu="member" aria-controls="row-menu" aria-expanded="false"`)}</td></tr>`).join('') || '<tr><td colspan="5">没有匹配的成员。</td></tr>';
+      byId('member-count').textContent = results.length === data.members.length ? `共 ${results.length} 人` : `筛出 ${results.length} / ${data.members.length} 人`;
+      byId('results').textContent = `共 ${results.length} 条`;
+      byId('page-number').textContent = `${data.pageIndex + 1} / ${lastPage + 1}`;
+      main.querySelector('[data-action="prev"]').disabled = data.pageIndex === 0;
+      main.querySelector('[data-action="next"]').disabled = data.pageIndex === lastPage;
+    }
+
+    function modelsPage() {
+      const labels = { draft: '待试跑', failed: '试跑失败', verified: '试跑通过', enabled: '已启用' };
+      const tones = { draft: 'wait', failed: 'error', verified: 'ok', enabled: 'ok' };
+      const channel = data.channel;
+      const model = data.modelConfig;
+      const protocol = modelAdapter();
+      main.innerHTML = `${heading('模型渠道', '')}
+        <div class="channel-layout">
+        <section class="surface channel-list" aria-labelledby="channels-title">
+          <div class="channel-meta"><h2 id="channels-title">渠道</h2><span class="tag">1</span></div>
+          ${isOwner() ? action('＋ 新增渠道', 'channel-create', 'primary') : ''}
+          ${searchInput('channel-search', '搜索渠道名称或地址', data.channelSearch)}
+          <div class="segments" role="group" aria-label="按渠道状态筛选">${Object.entries({ all: '全部', on: '已启用', off: '已停用' }).map(([key, label]) => `<button class="segment" type="button" data-action="channel-filter" data-value="${key}" aria-pressed="${key === (data.channelFilter ?? 'all')}">${label}</button>`).join('')}</div>
+          <div class="channel-entry" id="channel-entry"><b>${escapeHTML(channel.name)}</b><small>${data.modelRemoved ? 0 : 1} 个模型 · ${channel.enabled ? '● 已启用' : '已停用'}</small></div>
+          <p class="hint" id="channel-empty" hidden>未找到渠道</p>
+        </section>
+        <div class="stack channel-detail" id="channel-detail">
+          <section class="stack"><div class="section-line"><div class="channel-meta"><h2>${escapeHTML(channel.name)}</h2>${pill(channel.enabled ? '已启用' : '已停用', channel.enabled ? 'ok' : '')}</div>
+            ${isOwner() ? `<div class="row-actions">${action('编辑渠道', 'channel-edit')}${action('设置 Key', 'channel-key')}${action(channel.enabled ? '停用' : '启用', 'channel-toggle')}</div>` : ''}</div>
+            <code class="hint">${escapeHTML(channel.endpoint)}</code>
+            <div class="channel-meta"><span class="tag">API Key ${channel.keySet ? '已配置' : '无需凭据'}</span><span class="tag">Secret Key 可选</span><span class="tag">请求头 ${channel.headers?.length ?? 0} 条</span><span class="tag">限流 ${escapeHTML(channel.limit || '不限')}</span><span class="tag">运行中 0 · 排队 0</span></div>
+          </section>
+          <div class="section-line"><div class="channel-meta"><h2>模型管理</h2><span class="tag">${data.modelRemoved ? 0 : 1}</span></div>${isOwner() ? `<div class="row-actions">${action('拉取模型', 'model-pull')}${action('＋ 新增模型', 'model-create', 'primary')}</div>` : ''}</div>
+          <section class="surface data-panel compact-table" aria-label="模型管理">
+            <div class="filters">${searchInput('model-search', '搜索模型标识或显示名称')}
+              <select id="model-kind-filter" aria-label="模型能力"><option value="">全部能力</option>${Object.entries(modelKinds).map(([kind, label]) => `<option value="${kind}">${label}</option>`).join('')}</select>
+              <select id="model-state-filter" aria-label="模型状态"><option value="">全部状态</option>${Object.entries(labels).map(([state, label]) => `<option value="${state}">${label}</option>`).join('')}</select><span class="filter-count hint" id="model-count">1 / 1</span></div>
+            <div class="table-wrap"><table><thead><tr><th scope="col"><input type="checkbox" id="select-models" aria-label="全选模型"></th><th scope="col">模型</th><th scope="col">能力</th><th scope="col">请求协议</th><th scope="col">状态</th><th scope="col">操作</th></tr></thead><tbody>
+            <tr id="model-row"><td><input type="checkbox" id="select-model" aria-label="选择样例模型"></td><td><button class="person person-button model-name" type="button" data-action="model-edit" aria-haspopup="dialog"><span class="avatar purple" aria-hidden="true">${escapeHTML(model.settings?.logo || 'M')}</span><b>${escapeHTML(model.name)}</b></button></td><td><span class="tag">${modelKinds[model.kind ?? 'text']}</span></td><td>${protocol ? `<button class="link-btn" type="button" data-action="adapter-detail" data-value="${protocol.key}">${escapeHTML(protocol.name)} <small>@${escapeHTML(protocol.version)}</small></button>` : 'Agent 接口'}</td><td><div class="channel-meta">${switchControl('模型上线', data.model === 'enabled', `id="model-online-switch" ${!isOwner() || (data.model !== 'enabled' && (data.model !== 'verified' || !channel.enabled || data.disabledAdapters.has(protocol?.key))) ? 'disabled' : ''}`)}${pill(labels[data.model], tones[data.model])}</div></td><td>${isOwner() ? `<div class="row-actions">${iconAction('运行试跑', 'test-model', 'test')}${iconAction('删除模型', 'model-delete', 'trash')}</div>` : ''}</td></tr>
+            <tr id="model-empty" hidden><td colspan="6">没有匹配的模型</td></tr></tbody></table></div>
+            ${data.model === 'failed' ? '<p class="status" data-kind="error">连接检查失败。可重新运行试跑。<br>UPSTREAM_TIMEOUT · REQ-DEMO</p>' : ''}
+            ${pageFooter(data.modelRemoved ? 0 : 1)}
+          </section>
+        </div></div>`;
+      filterChannels();
+      filterModels();
+    }
+
+    function filterChannels() {
+      const filter = data.channelFilter ?? 'all';
+      const matches = (filter === 'all' || (filter === 'on') === data.channel.enabled) && `${data.channel.name} ${data.channel.endpoint}`.toLowerCase().includes(data.channelSearch.trim().toLowerCase());
+      byId('channel-entry').hidden = !matches;
+      byId('channel-detail').hidden = !matches;
+      byId('channel-empty').hidden = matches;
+    }
+
+    function filterModels() {
+      const query = byId('model-search').value.trim().toLowerCase();
+      const kind = byId('model-kind-filter').value;
+      const state = byId('model-state-filter').value;
+      const model = data.modelConfig;
+      const matches = !data.modelRemoved && (!kind || kind === (model.kind ?? 'text')) && (!state || state === data.model) && `${model.name} ${model.key}`.toLowerCase().includes(query);
+      byId('model-row').hidden = !matches;
+      byId('model-empty').hidden = matches;
+      byId('model-count').textContent = `${Number(matches)} / ${data.modelRemoved ? 0 : 1}`;
+      byId('select-models').disabled = !matches;
+      if (!matches) byId('select-models').checked = byId('select-model').checked = false;
+    }
+
+    function channelEditor(create = false) {
+      const channel = create ? { name: '', endpoint: '', limit: '', enabled: true, headers: [] } : data.channel;
+      openDialog(create ? '新增渠道' : '编辑渠道', `<form id="channel-form" class="stack" data-create="${create}">
+        ${field('渠道名称', 'channelName', channel.name, 'required maxlength="80" data-initial-focus placeholder="例如：本地 Mock"')}
+        ${field('Base URL', 'endpoint', channel.endpoint, 'required type="url" placeholder="https://api.example.test"')}
+        <p class="hint">使用不带查询参数的地址</p>
+        ${create ? `${field('API Key（样例）', 'apiKey', '', 'type="password" autocomplete="off" placeholder="样例 API Key"')}${field('Secret Key（可选）', 'secretKey', '', 'type="password" autocomplete="off" placeholder="样例 Secret Key"')}<p class="hint">仅 AK/SK 签名协议需要</p>` : ''}
+        <section class="mini-card stack"><div class="section-line"><h2>自定义请求头</h2><small class="hint" id="header-count">${channel.headers?.length ?? 0}/32</small></div><div id="headers-fields">${(channel.headers ?? []).map((header) => channelHeaderRow(header.name, header.value)).join('')}</div><div class="row-actions">${action('添加 User-Agent', 'add-user-agent')}${action('＋ 添加请求头', 'add-header')}</div></section>
+        <div class="stack"><h2>限流（留空不限）</h2><div class="record-stats">${[['每秒请求数 rps', 'limit'], ['最大同时请求数', 'parallel'], ['最大同时生成数', 'generations']].map(([label, name]) => `<div>${field(label, name, channel[name] ?? '', 'type="number" min="1" max="100000"')}</div>`).join('')}</div></div>
+        ${switchControl('启用', channel.enabled, 'name="enabled"', true)}
+        ${editorFooter(create ? '预览配置' : '保存')}</form>`, `configuration-dialog${create ? ' channel-create' : ''}`);
+      updateHeaderCount();
+    }
+
+    function channelHeaderRow(name = '', value = '') {
+      return `<div class="channel-header-row">${field('请求头名称', 'headerName', name, 'maxlength="80"')}${field('请求头值（样例）', 'headerValue', value, 'maxlength="200"')}<button class="btn row-trigger" type="button" data-action="remove-header" aria-label="移除请求头">×</button></div>`;
+    }
+
+    function updateHeaderCount() {
+      const headers = byId('headers-fields');
+      const count = headers.childElementCount;
+      byId('header-count').textContent = `${count}/32`;
+      const form = headers.closest('form');
+      form.querySelector('[data-action="add-header"]').disabled = count >= 32;
+      form.querySelector('[data-action="add-user-agent"]').disabled = count >= 32 || [...headers.querySelectorAll('[name="headerName"]')].some((input) => input.value.trim().toLowerCase() === 'user-agent');
+    }
+
+    function modelEditor(create = false) {
+      const model = create ? { name: '', key: '', description: '', order: 100, kind: '' } : data.modelConfig;
+      const values = model.settings ?? {};
+      const numeric = (label, name, attributes = '') => field(label, name, values[name] ?? '', `type="number" min="0" ${attributes}`);
+      const choice = (label, name, choices, value = '') => selectField(label, name, choices, values[name] ?? value);
+      const toggle = (label, name) => switchControl(label, values[name] === 'on', `name="${name}"`, true);
+      const group = (...fields) => `<div class="editor-fields">${fields.join('')}</div>`;
+      const timeout = (label, name, options) => group(choice(label, name, { '': '系统默认', ...options, custom: '自定义' }), numeric(`${label}（秒）`, `${name}Seconds`, 'step="1"'));
+      const mediaFields = Object.entries({ image: '图片', audio: '音频', video: '视频' }).map(([key, label]) => configSection(`参考${label}`, `<div class="config-options">${toggle(`接收${label}`, `ref-${key}`)}</div><div data-ref-limits="${key}">${group(numeric(`${label}最多数量`, `${key}Count`, 'step="1"'), numeric(`${label}单个大小上限（MB）`, `${key}Size`, 'step="any"'))}</div>`, `data-reference="${key}"`)).join('');
+      const prices = (suffix, isCost = false) => `<div data-billing="token">${group(numeric(`输入${suffix} · 积分/百万 Token`, isCost ? 'inputCost' : 'inputPrice', 'step="any"'), numeric(`输出${suffix} · 积分/百万 Token`, isCost ? 'outputCost' : 'outputPrice', 'step="any"'))}</div><div data-billing="unit">${numeric(isCost ? '默认成本' : '默认价格', isCost ? 'unitCost' : 'unitPrice', 'step="any"')}</div>`;
+      openDialog(create ? '新建模型' : '编辑模型', `<form id="model-form" class="editor-form" data-create="${create}">
+        <div class="record-head"><span class="avatar purple" id="model-header-logo" aria-hidden="true">M</span><div><div class="channel-meta"><h2>${create ? '新建模型' : '编辑模型'}</h2>${pill(!create && data.model === 'enabled' ? '已上线' : '未上线', !create && data.model === 'enabled' ? 'ok' : '')}</div><small>${escapeHTML(data.channel.name)} · <code id="model-header-key">${escapeHTML(model.key || '未填写')}</code></small></div><button class="btn row-trigger" type="button" data-action="close" aria-label="关闭模型配置">×</button></div>
+        ${tabButtons('model-tab', '模型配置', { basic: '<span aria-hidden="true">ⓘ </span>基本信息', parameters: '<span aria-hidden="true">☷ </span>能力与参数', price: '<span aria-hidden="true">◎ </span>积分定价' }, 'basic')}
+        <div class="editor-layout"><div class="record-scroll">
+          <section id="model-basic" class="stack" data-model-panel="basic">
+            ${configSection('模型身份', group(field('* 展示名称', 'displayName', model.name, 'required maxlength="80" data-initial-focus placeholder="用户在画布里看到的名字"'), field('* 上游模型标识', 'modelKey', model.key, 'required maxlength="80" placeholder="实际发给上游的模型名"')) + `<div class="model-logo-field">${choice('模型 Logo', 'logo', { '': '不选', M: 'Mock', '✦': '星形', A: 'Agent' })}</div><div id="model-agent-format">${group(choice('接口格式', 'apiFormat', { openai: 'OpenAI', anthropic: 'Anthropic', gemini: 'Gemini' }, 'openai'), field('接口路径前缀', 'apiPrefix', values.apiPrefix, 'placeholder="/v1"'))}</div>`)}
+            ${configSection('能力与协议', `<div class="field">* 模型能力<div class="config-options kind-options" role="radiogroup" aria-label="模型能力">${Object.entries(modelKinds).map(([key, label], index) => `<label class="btn"><input class="sr-only" type="radio" name="kind" value="${key}" ${key === (model.kind ?? 'text') ? 'checked' : ''}><span aria-hidden="true">${['T', '▧', '▤', '♬', '✧'][index]}</span>${label}</label>`).join('')}</div></div><div id="model-protocol"></div>`)}
+            ${configSection('展示信息', `<label class="field"><span>模型描述 <small class="config-count" id="model-description-count"></small></span><textarea name="description" maxlength="500" rows="3" placeholder="说明适用场景和注意事项">${escapeHTML(model.description)}</textarea></label>${group(field('排序', 'order', model.order, 'type="number" step="1"'), field('展示标签（最多 5 个，逗号分隔）', 'tags', values.tags, 'maxlength="100"'))}`)}
+          </section>
+          <section id="model-parameters" class="stack" data-model-panel="parameters" hidden>
+            ${configSection('任务设置', timeout('任务超时', 'taskTimeout', {300: '5 分钟', 600: '10 分钟', 1200: '20 分钟', 1800: '30 分钟', 3600: '60 分钟'}) + '<p class="hint">没有设置任务超时，将使用系统默认值。</p>', 'data-kind="text image video audio"')}
+            ${configSection('调用设置', timeout('上游响应超时', 'responseTimeout', {30: '30 秒', 60: '1 分钟', 120: '2 分钟'}) + timeout('正文停滞超时', 'stalledTimeout', {30: '30 秒', 60: '1 分钟', 120: '2 分钟'}), 'data-kind="agent"')}
+            ${configSection('生成方式', `<div class="config-options">${toggle('文生', 'textOp')}${toggle('图生', 'imageOp')}</div>`, 'data-kind="image video audio"')}
+            ${configSection('上下文能力', group(field('上下文窗口（Token）', 'tokens', model.tokens, 'type="number" min="1" max="2000000"'), numeric('最大输出（Token）', 'maxOutput', 'step="1"')) + '<p class="hint">未识别出规格，请手动填写。</p><div class="config-options" data-kind="agent">' + toggle('看图', 'vision') + toggle('看视频', 'videoInput') + '</div>', 'data-kind="text agent"')}
+            <div class="stack" data-kind="image video audio">${mediaFields}</div>
+            ${configSection('提示词', `<div id="model-prompt-length">${numeric('字数上限', 'promptLength', 'step="1"')}</div><div data-kind="video">${choice('提示词格式', 'promptFormat', { '': '默认', seedance: 'Seedance', h3: 'H3', generic: '通用' })}</div>`)}
+            ${configSection('生成参数', '<p class="hint record-empty" data-kind="text image audio">暂无生成参数</p><div class="stack" data-kind="video"><div class="config-options">' + toggle('启用视频时长（duration）', 'hasDuration') + '</div><div id="model-duration">' + group(numeric('最短（秒）', 'minDuration', 'step="any"'), numeric('最长（秒）', 'maxDuration', 'step="any"')) + '</div></div>', 'data-kind="text image video audio"')}
+            ${configSection('固定系统提示', `<label class="field"><span class="sr-only">固定系统提示</span><textarea name="systemPrompt" rows="3" placeholder="例如：你是一名资深分镜师，回答使用中文。">${escapeHTML(values.systemPrompt ?? '')}</textarea></label>`, 'data-kind="text"')}
+          </section>
+          <section id="model-price" class="stack" data-model-panel="price" hidden>
+            ${configSection('用户积分价格', `<div class="model-price-card"><b>* 计费方式</b><div class="segments" role="radiogroup" aria-label="计费方式">${Object.entries({ per_call: '按次', per_second: '按秒', token: 'Token' }).map(([key, label]) => `<label class="segment"><input class="sr-only" type="radio" name="billing" value="${key}" ${key === (values.billing ?? 'token') ? 'checked' : ''}>${label}</label>`).join('')}</div><div id="model-price-scope">${choice('适用范围', 'priceScope', { flat: '统一价格', spec: '按规格定价' }, 'flat')}</div></div>
+              <div class="model-price-card"><div class="channel-meta"><span class="tag" aria-hidden="true">01</span><b>默认价格</b></div>${prices('价')}<div class="editor-fields" id="model-price-tier">${numeric('规格时长（秒）', 'tierDuration', 'step="any"')}${numeric('规格价格', 'tierPrice', 'step="any"')}</div><p class="hint" id="model-price-empty">还没有设置默认积分价格</p><div class="channel-meta price-cost"><span>积分成本 <span class="tag">仅管理员可见</span></span>${toggle('启用积分成本', 'costEnabled')}</div><div id="model-cost">${prices('成本', true)}</div></div>`)}
+          </section>
+        </div><aside class="editor-preview stack" id="model-preview-pane"></aside></div>
+        <footer class="editor-footer"><div class="channel-meta model-online">${switchControl('模型上线', !create && data.model === 'enabled', 'disabled')}<b>${!create && data.model === 'enabled' ? '已上线' : '未上线'}</b></div>${action('测试模型', 'test-model', '', create)}${action('取消', 'close')}<button class="btn primary" type="submit">保存</button></footer>
+      </form>`, 'model-editor');
+      syncModelEditor();
+    }
+
+    function syncModelEditor() {
+      const form = byId('model-form');
+      const fields = form.elements;
+      const kind = fields.kind.value;
+      const label = escapeHTML(fields.displayName.value.trim() || '未命名模型');
+      const logo = escapeHTML(fields.logo.value || (fields.displayName.value ? 'M' : '?'));
+      const capability = modelKinds[kind] || '模型';
+      const supportsDuration = kind === 'video' && fields.hasDuration.checked;
+      const billingAllowed = { per_call: kind !== 'agent', per_second: supportsDuration, token: ['', 'text', 'agent'].includes(kind) };
+      for (const option of fields.billing) option.disabled = !billingAllowed[option.value];
+      if (!billingAllowed[fields.billing.value]) fields.billing.value = billingAllowed.token ? 'token' : 'per_call';
+      const billing = fields.billing.value;
+      byId('model-header-logo').textContent = fields.logo.value || 'M';
+      byId('model-header-key').textContent = fields.modelKey.value || '未填写';
+      byId('model-description-count').textContent = `${fields.description.value.length} / 500`;
+      byId('model-agent-format').hidden = kind !== 'agent';
+      const protocol = byId('model-protocol');
+      if (protocol.dataset.kind !== kind) {
+        protocol.dataset.kind = kind;
+        const savedKey = form.dataset.create === 'true' ? '' : modelAdapter()?.key;
+        const choices = adapters.filter((adapter) => adapter.endpoints[kind] && (adapter.key === savedKey || !data.disabledAdapters.has(adapter.key)));
+        protocol.innerHTML = !kind ? '<p class="hint record-empty">选择模型能力</p>' : kind === 'agent' ? '<p class="hint">Agent 通过所选接口格式调用渠道。</p>' : `<div class="stack"><b>* 调用协议</b>${searchInput('protocol-search', '搜索协议名称、厂商或请求路径')}<div class="protocol-grid"><div class="protocol-options">${choices.map((adapter) => `<button class="btn" type="button" data-action="select-protocol" data-value="${adapter.key}" data-search="${escapeHTML(`${adapter.name} ${adapter.key} ${adapter.vendor ?? ''} ${routeOf(adapter.endpoints[kind])}`.toLowerCase())}" aria-pressed="false">${escapeHTML(adapter.name)}<small class="cell-note">${escapeHTML(routeOf(adapter.endpoints[kind]))}</small></button>`).join('')}<p class="hint" id="protocol-empty" ${choices.length ? 'hidden' : ''}>没有匹配的协议</p></div><div class="mini-card stack" id="protocol-option"></div></div></div>`;
+        if (kind && kind !== 'agent') selectProtocol(choices.find((adapter) => adapter.key === savedKey) ?? choices[0]);
+      }
+      form.querySelectorAll('[data-kind]').forEach((item) => { item.hidden = !item.dataset.kind.split(' ').includes(kind); });
+      form.querySelectorAll('[data-reference]').forEach((item) => { item.hidden = item.dataset.reference !== 'image' && kind !== 'video'; });
+      form.querySelectorAll('[data-ref-limits]').forEach((item) => { item.hidden = !fields.namedItem(`ref-${item.dataset.refLimits}`).checked; });
+      for (const name of ['taskTimeout', 'responseTimeout', 'stalledTimeout']) fields.namedItem(`${name}Seconds`).closest('label').hidden = fields.namedItem(name).value !== 'custom';
+      byId('model-duration').hidden = !supportsDuration;
+      byId('model-price-scope').hidden = billing === 'token';
+      fields.priceScope.querySelector('[value="spec"]').disabled = !supportsDuration;
+      if (!supportsDuration) fields.priceScope.value = 'flat';
+      byId('model-price-tier').hidden = billing === 'token' || fields.priceScope.value !== 'spec';
+      byId('model-cost').hidden = !fields.costEnabled.checked;
+      form.querySelectorAll('[data-billing]').forEach((item) => { item.hidden = item.dataset.billing !== (billing === 'token' ? 'token' : 'unit'); });
+      const tab = form.querySelector('[data-action="model-tab"][aria-pressed="true"]').dataset.value;
+      const tags = fields.tags.value.split(/[,，]/).map((tag) => tag.trim()).filter(Boolean).slice(0, 5);
+      const identity = `<div class="person"><span class="avatar purple" aria-hidden="true">${logo}</span><div><b id="model-preview">${label}</b>${tab === 'parameters' ? `<small>${capability}</small>` : ''}</div></div>`;
+      const priceLine = billing === 'token' ? (fields.inputPrice.value || fields.outputPrice.value ? `输入 ${fields.inputPrice.value || '—'} / 输出 ${fields.outputPrice.value || '—'} 积分/百万 Token` : '') : (fields.unitPrice.value ? `${fields.unitPrice.value} 积分/${billing === 'per_second' ? '秒' : '次'}` : '');
+      byId('model-price-empty').hidden = Boolean(priceLine);
+      byId('model-preview-pane').innerHTML = {
+        basic: `<p class="hint">创作端预览 · 模型选择器</p><div class="mini-card stack"><small class="hint">${capability}${kind && kind !== 'agent' ? '模型' : ''}</small>${identity}${tags.length ? `<div class="channel-meta">${tags.map((tag) => `<span class="tag">${escapeHTML(tag)}</span>`).join('')}</div>` : ''}${fields.description.value ? `<p class="hint">${escapeHTML(fields.description.value)}</p>` : ''}</div>`,
+        parameters: `<p class="hint">画布节点预览</p><div class="mini-card stack">${identity}<p class="hint">${fields.tokens.value ? `上下文窗口 ${escapeHTML(fields.tokens.value)} Token` : '未配置 capabilities'}</p></div>`,
+        price: `<p class="hint">用户看到的价格</p><p class="hint">${escapeHTML(priceLine || '还没有配置定价。')}</p>${!byId('model-price-tier').hidden && fields.tierDuration.value && fields.tierPrice.value ? `<p class="hint">${escapeHTML(fields.tierDuration.value)} 秒 · ${escapeHTML(fields.tierPrice.value)} 积分</p>` : ''}`,
+      }[tab];
+    }
+
+    function adapterSettings(adapter) {
+      const entries = Object.entries(adapter.channelSettings ?? {});
+      if (!entries.length) return '<p class="hint">这个协议没有声明设置项</p>';
+      return `<div class="stack">${entries.map(([key, setting]) => {
+        const options = setting.options?.map((option) => typeof option === 'object' ? option.label ?? option.value : option).join(' / ');
+        return `<div class="mini-card"><b>${escapeHTML(setting.label ?? key)}</b><small class="cell-note"><code>${escapeHTML(key)}</code> · ${escapeHTML(setting.type)}${setting.required ? ' · 必填' : ''}${setting.default === undefined ? '' : ` · 默认 ${escapeHTML(setting.default)}`}</small>${options ? `<small class="cell-note">${escapeHTML(options)}</small>` : ''}${setting.description ? `<small class="cell-note">${escapeHTML(setting.description)}</small>` : ''}</div>`;
+      }).join('')}</div>`;
+    }
+
+    function selectProtocol(adapter) {
+      const details = byId('protocol-option');
+      const form = byId('model-form');
+      const kind = form.elements.kind.value;
+      dialog.querySelectorAll('[data-action="select-protocol"]').forEach((button) => button.setAttribute('aria-pressed', String(button.dataset.value === adapter?.key)));
+      if (!adapter) {
+        details.innerHTML = '<p class="hint">没有已启用的协议</p>';
+        return;
+      }
+      if (form.elements.protocolKey?.value === adapter.key) return;
+      const saved = form.dataset.create === 'false' && modelAdapter()?.key === adapter.key ? data.modelConfig.settings ?? {} : {};
+      const endpoint = adapter.endpoints[kind];
+      const settings = Object.entries(adapter.channelSettings ?? {}).map(([key, setting]) => {
+        const name = `protocol-setting-${key}`;
+        const label = escapeHTML(setting.label ?? key);
+        const value = saved[name] ?? setting.default ?? '';
+        const required = setting.required ? 'required' : '';
+        const hint = `<small class="hint">${escapeHTML(setting.description ?? key)}</small>`;
+        let control;
+        if (setting.type === 'enum') {
+          const options = Object.fromEntries(setting.options.map((option) => [option, option]));
+          control = selectField(label, name, { '': setting.required ? '请选择' : '（不设置）', ...options }, value, required);
+        } else if (setting.type === 'boolean') {
+          control = `<input type="hidden" name="${escapeHTML(name)}" value="off">${switchControl(setting.label ?? key, value === true || value === 'on', `name="${escapeHTML(name)}"`, true)}`;
+        } else {
+          const type = setting.type === 'number' ? 'type="number" step="any"' : 'type="text"';
+          control = field(label, name, value, `${type} ${required}`);
+        }
+        return `<div class="field">${control}${hint}</div>`;
+      });
+      details.innerHTML = `<input type="hidden" name="protocolKey" value="${adapter.key}">
+        <div class="channel-meta"><b>${escapeHTML(adapter.name)}</b><code class="hint">${adapter.key}</code>${data.disabledAdapters.has(adapter.key) ? pill('已停用') : ''}</div>
+        ${adapter.description ? `<p class="hint">${escapeHTML(adapter.description)}</p>` : ''}
+        <div class="channel-meta"><span class="tag">${escapeHTML(authOf(adapter))}</span><span class="tag">${modeOf(endpoint)}</span><code>${escapeHTML(routeOf(endpoint))}</code></div>
+        ${selectField('版本', 'protocolVersion', { [adapter.version]: `v${adapter.version}（最新）` }, adapter.version)}<p class="hint">保存后固定</p>
+        ${settings.length ? `<div class="stack"><b>协议设置</b>${settings.join('')}</div>` : ''}`;
+    }
+
+    function adapterDialog(key, tab = 'overview') {
+      const adapter = adapterByKey(key);
+      const name = escapeHTML(adapter.name);
+      const version = escapeHTML(adapter.version);
+      const linked = modelAdapter()?.key === key;
+      const poll = adapter.poll ? Object.entries(adapter.poll).map(([name, value]) => `${escapeHTML(({ firstDelay: '首次等待（秒）', interval: '间隔（秒）', maxInterval: '最大间隔（秒）', jitter: '抖动系数' })[name] ?? name)} ${escapeHTML(value)}`).join('<br>') : '无需查询';
+      dialog.dataset.adapter = key;
+      openDialog(`${adapter.name} · 内置`, `<div class="record-head"><span class="avatar blue" aria-hidden="true">${escapeHTML(adapter.name[0])}</span><div><div class="channel-meta"><h2>${name}</h2><span class="tag">内置</span></div><small><code>${key}</code> · v${version}</small></div><button class="btn row-trigger" type="button" data-action="close" aria-label="关闭适配器详情">×</button></div>
+        ${tabButtons('adapter-tab', '适配器详情', { overview: '概览', versions: '版本历史 1' }, tab)}
+        <section class="record-scroll stack">${tab === 'overview' ? `
+          ${adapter.description ? `<p class="hint">${escapeHTML(adapter.description)}</p>` : ''}
+          ${configSection('能力与请求', `<div class="capability-grid">${Object.entries(modelKinds).slice(0, 4).map(([kind, label], index) => {
+            const endpoint = adapter.endpoints[kind];
+            return `<div class="mini-card"><span class="avatar ${endpoint ? 'blue' : ''}" aria-hidden="true">${['T', '▧', '▤', '♬'][index]}</span><div>${label}<small class="cell-note">${endpoint ? `${modeOf(endpoint)}<br><code>${escapeHTML(routeOf(endpoint))}</code>` : '不支持'}</small></div></div>`;
+          }).join('')}</div>`)}
+          ${configSection('适配器信息', recordGrid([['厂商', escapeHTML(adapter.vendor ?? '—')], ['适配器标识', `<code>${key}</code>`], ['最新版本', `<code>v${version}</code>`], ['契约版本', `v${escapeHTML(adapter.apiVersion)}`], ['来源', '内置（随系统发布）'], ['鉴权方式', escapeHTML(authOf(adapter))], ['异步任务查询', poll]]))}
+          ${configSection('协议设置项', adapterSettings(adapter))}
+          ` : `<article class="mini-card stack"><div class="section-line"><div class="channel-meta"><b>v${version}</b><span class="tag">最新</span><small class="hint">${linked ? 1 : 0} 个模型固定在此版本</small></div><span class="tag">内置</span></div><div class="stack"><h2>固定的模型</h2>${linked ? `<div>${action(escapeHTML(data.modelConfig.name), 'adapter-channel')}</div>` : '<p class="hint">没有固定的模型</p>'}</div><p class="hint">内置版本不能删除</p></article>`}</section>`, 'plugin-detail');
+    }
+
+    function adaptersPage() {
+      main.innerHTML = `${heading('适配器', '')}
+        <section class="surface data-panel compact-table" aria-label="适配器目录">
+          <div class="filters">${searchInput('adapter-search', '搜索适配器名称或标识')}
+            <div class="segments" role="group" aria-label="适配器能力">${['全部', '文本', '图片', '视频', '音频'].map((label, index) => `<button class="segment" type="button" data-action="adapter-filter" data-value="${label}" aria-pressed="${index === 0}">${label}</button>`).join('')}</div>
+            <select id="adapter-source" aria-label="来源"><option value="">全部来源</option><option>内置</option><option>外部</option></select><select id="adapter-state" aria-label="启用状态"><option value="">全部状态</option><option>已启用</option><option>已停用</option></select><span class="filter-count hint" id="adapter-count">2 / 2</span></div>
+          <div class="table-wrap"><table><thead><tr><th scope="col">适配器</th><th class="adapter-capabilities" scope="col">能力</th><th scope="col">最新版本</th><th scope="col">模型</th><th scope="col">启用</th><th scope="col">操作</th></tr></thead><tbody id="adapter-rows"></tbody></table></div><div id="adapter-footer"></div>
+        </section>`;
+      filterAdapters();
+    }
+
+    function filterAdapters(resetPage = true) {
+      if (resetPage) data.adapterPage = 0;
+      const query = byId('adapter-search').value.trim().toLowerCase();
+      const kind = main.querySelector('[data-action="adapter-filter"][aria-pressed="true"]').dataset.value;
+      const state = byId('adapter-state').value;
+      const matches = adapters.filter((adapter) => {
+        const enabled = !data.disabledAdapters.has(adapter.key);
+        return byId('adapter-source').value !== '外部' && (!state || state === (enabled ? '已启用' : '已停用')) &&
+          (kind === '全部' || Object.keys(adapter.endpoints).some((key) => modelKinds[key] === kind)) &&
+          `${adapter.name} ${adapter.key} ${adapter.vendor ?? ''}`.toLowerCase().includes(query);
+      });
+      const lastPage = Math.max(0, Math.ceil(matches.length / data.adapterPageSize) - 1);
+      data.adapterPage = Math.min(data.adapterPage, lastPage);
+      const start = data.adapterPage * data.adapterPageSize;
+      byId('adapter-count').textContent = `${matches.length} / ${adapters.length}`;
+      byId('adapter-rows').innerHTML = matches.slice(start, start + data.adapterPageSize).map((adapter) => {
+        const { key, name, version, vendor } = adapter;
+        const linked = modelAdapter()?.key === key;
+        const capabilities = Object.entries(adapter.endpoints).map(([kind, endpoint]) => `<span class="channel-meta">${capabilityTag(kind)}<small class="hint">${modeOf(endpoint)}</small></span>`).join(' ');
+        return `<tr data-adapter="${key}">
+          <td><button class="person person-button adapter-name" type="button" data-action="adapter-detail" data-value="${key}" aria-haspopup="dialog"><span><span class="channel-meta"><b>${escapeHTML(name)}</b><span class="tag">内置</span></span><small>${vendor ? `${escapeHTML(vendor)} · ` : ''}<code>${key}</code></small></span></button></td>
+          <td class="adapter-capabilities">${capabilities}</td><td><code>v${escapeHTML(version)}</code></td><td>${linked ? '1 个在用' : '<small class="hint">未使用</small>'}</td>
+          <td>${switchControl(`启用 ${name}`, !data.disabledAdapters.has(key), `data-toggle-adapter="${key}" ${!isOwner() ? 'disabled' : ''}`)}</td>
+          <td>${iconAction(`适配器操作 · ${name}`, 'row-menu', 'more', `data-menu="adapter" data-value="${key}" aria-controls="row-menu" aria-expanded="false"`)}</td></tr>`;
+      }).join('') || '<tr id="adapter-empty"><td colspan="6">没有匹配的适配器</td></tr>';
+      byId('adapter-footer').innerHTML = `<div class="table-foot"><div class="pager-status"><select id="adapter-size" aria-label="每页条数">${[10, 20, 50].map((size) => `<option ${size === data.adapterPageSize ? 'selected' : ''}>${size}</option>`).join('')}</select><span>每页条数</span><span>共 ${matches.length} 条</span></div><div class="pager-controls"><span>第 ${data.adapterPage + 1} / ${lastPage + 1} 页</span>${[['«', '第一页', 0], ['‹', '上一页', data.adapterPage - 1], ['›', '下一页', data.adapterPage + 1], ['»', '最后一页', lastPage]].map(([icon, label, index]) => `<button class="btn" type="button" data-action="adapter-page" data-value="${index}" aria-label="${label}" ${index < 0 || index > lastPage || index === data.adapterPage ? 'disabled' : ''}>${icon}</button>`).join('')}</div></div>`;
+    }
+
+    function agentWorkbench(drawer = false) {
+      const thread = selectedThread();
+      const running = thread?.state === 'running';
+      const floating = data.page === 'canvas';
+      const configuredAgent = data.model === 'enabled' && data.modelConfig.kind === 'agent';
+      const context = thread?.context ?? (!data.assistantContextRemoved && drawer ? data.page : '');
+      const messages = thread?.messages.map((item) => `<div class="message ${item.type}">${escapeHTML(item.text)}</div>`).join('');
+      return `<section class="surface workbench${drawer ? '' : ' agent-workspace'}" aria-label="Agent 工作区">
+          ${drawer ? '' : `<div class="threads"><h2>我的会话</h2>${action('＋ 新建会话', 'new-thread')}${assistantThreads(thread)}</div>`}
+          <div class="conversation">
+            ${drawer ? '' : `<div class="surface-head"><h2>${thread ? escapeHTML(thread.title) : '新对话'}</h2>${running ? pill('运行中', 'wait') : ''}</div>`}
+            <div class="discussion" aria-live="polite">${messages || assistantWelcome(floating)}${thread?.currentRun ? assistantRunActivity(thread.currentRun) : ''}</div>
+            <form class="composer" id="compose-message">
+              ${running && data.showAssistantActivity ? assistantPlan(thread.currentRun) : ''}
+              ${context ? `<button class="btn assistant-context" type="button" data-action="assistant-remove-context" aria-label="移除页面上下文">${escapeHTML(context === 'canvas' ? '雨后的街角' : pageNames[context] ?? context)} ×</button>` : ''}
+              <label class="field"><span class="sr-only">消息</span><textarea name="message" rows="2" maxlength="500" required ${running ? 'disabled' : ''} placeholder="${floating ? '描述你想在画布上做什么' : '描述要调整的配置'}">${escapeHTML(data.assistantDrafts?.[threadSlot()] ?? '')}</textarea></label>
+              <div class="row-actions">
+                <button class="btn row-trigger" type="button" data-action="assistant-context" aria-label="添加页面上下文" ${running ? 'disabled' : ''}>＋</button>
+                <div class="agent-controls"><select class="model-selector" name="model" aria-label="模型" ${running ? 'disabled' : ''}><option value="demo">${demoAgentModel.name} · 离线</option>${configuredAgent ? `<option value="configured" ${data.agentModel === 'configured' ? 'selected' : ''}>${escapeHTML(data.modelConfig.name)} · 模拟</option>` : ''}</select><span class="context-meter" role="img" aria-label="上下文窗口" title="上下文窗口 ${escapeHTML(configuredAgent && data.agentModel === 'configured' ? data.modelConfig.tokens || '—' : demoAgentModel.tokens)} Token"></span>
+                ${running ? '<button class="btn primary send" type="button" data-action="cancel-run" aria-label="停止运行" title="停止运行">■</button>' : `<button class="btn primary send" type="submit" aria-label="发送" ${data.assistantDrafts?.[threadSlot()]?.trim() ? '' : 'disabled'}>↑</button>`}</div>
+              </div>
+            </form>
+          </div>
+        </section>`;
+    }
+
+    function agentPage() {
+      main.innerHTML = `${heading('小灵会话', '查询平台服务状态，查看本人的会话。')}${agentWorkbench()}`;
+    }
+
+    function assistantBrand() {
+      return '<span class="assistant-brand" aria-hidden="true"></span>';
+    }
+
+    function canvasPage() {
+      main.innerHTML = `<h1 class="sr-only" tabindex="-1">小灵悬浮窗</h1>
+        <section class="canvas-demo" aria-label="演示画布"><article class="canvas-node stack"><small class="hint">样例节点 · 剧本</small><b>雨后的街角</b><p>夜色里，一位旅人停在亮着灯的车站旁。</p></article></section>
+        <button class="btn canvas-launcher" id="assistant-floating-trigger" type="button" data-action="toggle-floating" aria-controls="assistant-floating" aria-expanded="false" title="打开小灵 · ⌘/ 或 Ctrl+/">${assistantBrand()} 小灵<span class="assistant-orb" id="canvas-running" aria-label="运行中" hidden></span></button>`;
+      syncAssistantLaunchers();
+    }
+
+    function assistantThreads(thread) {
+      return [...currentThreads()].reverse().map((item) => `<button class="btn thread" type="button" data-action="thread" data-id="${item.id}" aria-current="${item === thread}">${escapeHTML(item.title)}</button>`).join('');
+    }
+
+    function assistantWelcome(floating) {
+      const suggestions = floating
+        ? [['▤', '剧本拆分镜', '将选中的剧本拆成镜头', '把选中的剧本拆成分镜'], ['♙', '人物资产清单', '汇总角色和所需素材', '整理人物，做一份资产清单'], ['▦', '按场景整理画布', '为相关节点分组和排布', '把画布按场景整理整齐']]
+        : [['☷', '查看当前配置', '读取当前页面的配置和状态', '检查服务状态'], ['◴', '排查失败任务', '查看最近失败的任务和运行记录', '查看最近失败的运行'], ['☑', '查看操作审计', '追踪近期的后台变更', '查看近期的后台变更']];
+      return `<div class="assistant-start">${assistantBrand()}<h2>小灵</h2>${suggestions.map(([icon, title, description, prompt]) => `<button class="btn" type="button" data-action="agent-prompt" data-value="${prompt}"><span class="suggestion-icon" aria-hidden="true">${icon}</span><span><b>${title}</b><small>${description}</small></span><span aria-hidden="true">↗</span></button>`).join('')}</div>`;
+    }
+
+    const runSteps = (run) => run.scene === 'canvas' ? ['读取画布与样例节点', '调用本地模拟工具', '整理创作建议'] : ['读取消息与页面上下文', '调用本地模拟工具', '整理回复'];
+
+    function assistantPlan(run) {
+      return `<details class="assistant-plan" ${run.planOpen === false ? '' : 'open'}><summary>执行计划 · ${run.steps - 1} / 3</summary><ol>${runSteps(run).map((step, index) => `<li ${run.steps === index + 1 ? 'aria-current="step"' : ''}>${index < run.steps - 1 ? '✓ ' : ''}${step}</li>`).join('')}</ol></details>`;
+    }
+
+    function assistantRunActivity(run) {
+      const labels = ['思考中…', '正在调用本地模拟工具…', '正在整理回复…'];
+      const elapsed = Math.max(1, Math.floor((Date.now() - run.time) / 1000));
+      return `<div class="assistant-run-activity assistant-status" role="status">${run.state === 'running' ? `<span class="assistant-orb" aria-hidden="true"></span><span class="sr-only">运行中</span><span>${labels[run.steps - 1]}</span><span>${elapsed}s</span><kbd>Esc</kbd> 停止` : `${runNames[run.state]} · 离线演示`}</div>`;
+    }
+
+    function refreshRunActivity(run) {
+      if (selectedThread()?.currentRun !== run) return;
+      const surface = agentSurface();
+      const activity = surface.querySelector('.assistant-run-activity');
+      if (activity) activity.outerHTML = assistantRunActivity(run);
+      const plan = surface.querySelector('.assistant-plan');
+      if (plan) {
+        plan.querySelector('summary').textContent = `执行计划 · ${run.steps - 1} / 3`;
+        plan.querySelectorAll('li').forEach((item, index) => {
+          if (index === run.steps - 1) item.setAttribute('aria-current', 'step');
+          else item.removeAttribute('aria-current');
+          item.textContent = `${index < run.steps - 1 ? '✓ ' : ''}${runSteps(run)[index]}`;
+        });
+      }
+    }
+
+    function renderAssistant() {
+      const thread = selectedThread();
+      const panel = assistantPanel();
+      const floating = panel === assistantFloating;
+      panel.innerHTML = `<div class="surface-head assistant-head">
+        <details class="threads"><summary id="assistant-title">${assistantBrand()}<span class="assistant-title-text">${thread ? escapeHTML(thread.title) : '新对话'}</span><span aria-hidden="true">⌄</span></summary><div class="assistant-history">${assistantThreads(thread) || '<p class="hint">暂无历史会话</p>'}</div></details>
+        <div class="row-actions"><button class="btn" type="button" data-action="new-thread" aria-label="新建会话">✎</button>
+          <div class="assistant-menu"><button class="btn" type="button" data-action="assistant-settings" aria-label="助手设置" aria-controls="assistant-settings" aria-expanded="false">⚙</button><div class="assistant-settings stack" id="assistant-settings" hidden>${switchControl('显示执行进度', data.showAssistantActivity, 'id="assistant-activity"', true)}<div class="section-line"><span>生成前确认</span><small class="hint">固定开启</small></div></div></div>
+          ${iconAction(floating ? '切回侧滑抽屉' : '切换为悬浮窗', 'switch-assistant', floating ? 'dock' : 'float')}
+          <button class="btn" type="button" data-action="close-assistant" aria-label="收起小灵" title="收起小灵">−</button>
+        </div></div>${agentWorkbench(true)}`;
+      const discussion = panel.querySelector('.discussion');
+      discussion.scrollTop = discussion.scrollHeight;
+    }
+
+    function assistantLauncher() {
+      return data.page === 'canvas' ? byId('assistant-floating-trigger') : assistantTrigger;
+    }
+
+    function syncAssistantLaunchers() {
+      const active = assistantPanel();
+      const canvasLauncher = byId('assistant-floating-trigger');
+      assistantTrigger.setAttribute('aria-expanded', String(Boolean(active) && data.page !== 'canvas'));
+      assistantTrigger.setAttribute('aria-controls', data.page !== 'canvas' && active ? active.id : assistantDrawer.id);
+      if (canvasLauncher) {
+        canvasLauncher.setAttribute('aria-expanded', String(Boolean(active)));
+        canvasLauncher.setAttribute('aria-controls', active?.id ?? assistantFloating.id);
+        byId('canvas-running').hidden = Boolean(active) || !currentThreads().some((thread) => thread.state === 'running');
+      }
+    }
+
+    function setAssistantPanel(active) {
+      for (const panel of [assistantDrawer, assistantFloating]) {
+        panel.hidden = panel !== active;
+        if (panel.hidden) panel.replaceChildren();
+      }
+      shell.classList.toggle('assistant-open', active === assistantDrawer);
+      if (active) renderAssistant();
+      syncAssistantLaunchers();
+    }
+
+    function closeAssistant(restoreFocus = false) {
+      setAssistantPanel(null);
+      if (restoreFocus) assistantLauncher()?.focus();
+    }
+
+    function toggleAssistant(defaultPanel) {
+      if (assistantPanel()) closeAssistant(true);
+      else {
+        setAssistantPanel(defaultPanel);
+        byId('assistant-title').focus();
+      }
+    }
+
+    function refreshAgentSurface() {
+      if (assistantPanel()) renderAssistant();
+      else if (data.page === 'agent') agentPage();
+    }
+
+    function auditPage() {
+      main.innerHTML = `${heading('操作审计', '')}
+        <section class="surface data-panel" aria-label="操作记录">
+          <div class="filters">
+            ${searchInput('audit-search', '搜索操作人', data.auditSearch)}
+            <select id="audit-module" aria-label="分类筛选"><option value="">全部分类</option><option value="member">成员</option><option value="model">模型</option></select>
+            <select id="audit-range" aria-label="时间范围"><option value="1">近 24 小时</option><option value="7">近 7 天</option><option value="30">近 30 天</option></select>
+          </div>
+          <div class="table-wrap" tabindex="0" role="region" aria-label="管理事件表格"><table class="audit-table"><thead><tr><th scope="col">时间</th><th scope="col">操作者</th><th scope="col">动作</th><th scope="col">对象</th><th scope="col">分类</th><th scope="col">操作</th></tr></thead><tbody id="audit-rows"></tbody></table></div>
+          <div class="table-foot"><span id="audit-count" role="status"></span></div>
+        </section>`;
+      byId('audit-module').value = data.auditModule;
+      byId('audit-range').value = data.auditRange;
+      renderAuditRows();
+    }
+
+    function renderAuditRows() {
+      const query = data.auditSearch.trim().toLowerCase();
+      const cutoff = Date.now() - Number(data.auditRange) * 86400000;
+      const events = data.audit.map((event, index) => ({ event, index })).filter(({ event }) =>
+        event.actor.toLowerCase().includes(query) && (!data.auditModule || event.module === data.auditModule) && event.time >= cutoff);
+      byId('audit-rows').innerHTML = events.map(({ event, index }) => `<tr><td>${displayTime(event.time)}</td><td>${escapeHTML(event.actor)}</td><td>${escapeHTML(event.action)}</td><td>${escapeHTML(event.target)}</td><td>${event.module === 'model' ? '模型' : '成员'}</td><td>${iconAction('查看审计详情', 'audit-detail', 'eye', `data-index="${index}" aria-haspopup="dialog"`)}</td></tr>`).join('') || '<tr><td colspan="6">没有匹配的操作记录。</td></tr>';
+      byId('audit-count').textContent = `共 ${events.length} 条`;
+    }
+
+    function runsPage() {
+      const models = Object.fromEntries(data.runs.map((run) => [run.model, run.model]));
+      const completed = data.runs.filter((run) => run.state === 'succeeded').length;
+      main.innerHTML = `${heading('运行记录', '')}<div class="stack run-layout"><section class="stack"><h2>版本对比 <small class="hint">最近 30 天</small></h2>${data.runs.length ? `<div class="mini-card run-version"><div class="channel-meta"><b>v1</b><span class="tag">本地 Mock</span></div><p class="hint">${data.runs.length} 次运行 · ${completed} 次成功</p></div>` : '<p class="hint record-empty">暂无运行记录</p>'}</section><section class="surface data-panel compact-table" aria-label="Agent 运行摘要">
+        <form class="filters" id="run-filters" role="search" aria-label="筛选运行记录">
+          ${selectField('<span class="sr-only">场景</span>', 'scene', { '': '全部场景', personal: '本人会话', admin: '后台助手', canvas: '画布助手' }, '')}
+          ${selectField('<span class="sr-only">时间范围</span>', 'range', { '': '全部时间', day: '近 24 小时', week: '近 7 天', month: '近 30 天' }, '')}
+          <select id="run-filter" name="state" aria-label="运行状态"><option value="">全部状态</option>${Object.entries(runNames).map(([state, label]) => `<option value="${state}">${label}</option>`).join('')}</select>
+          ${selectField('<span class="sr-only">反馈</span>', 'feedback', { '': '全部反馈', positive: '好评', negative: '差评', none: '无反馈' }, '')}
+          ${selectField('<span class="sr-only">Harness</span>', 'harness', { '': '全部 Harness', mock: '本地 Mock' }, '')}
+          ${selectField('<span class="sr-only">模型</span>', 'model', { '': '全部模型', ...models }, '')}
+          <input name="owner" size="9" aria-label="用户 ID" placeholder="用户 ID">${switchControl('仅看被撤销', false, 'name="cancelled"', true)}<button class="btn" type="reset">↻ 重置筛选</button>
+        </form>
+        <div class="table-wrap"><table><thead><tr>${['时间', '用户', '请求首句', '状态', '步数', '积分', '反馈', '撤销', '版本', '操作'].map((label) => `<th scope="col">${label}</th>`).join('')}</tr></thead><tbody id="run-rows"></tbody></table></div><div id="run-footer"></div></section></div>`;
+      byId('run-filter').value = data.runFilter;
+      renderRunRows();
+    }
+
+    function renderRunRows() {
+      const filters = new FormData(byId('run-filters'));
+      data.runFilter = filters.get('state');
+      const days = { day: 1, week: 7, month: 30 }[filters.get('range')];
+      const cutoff = days ? Date.now() - days * 86400000 : 0;
+      const owner = filters.get('owner').trim().replace(/^#/, '').toLowerCase();
+      const runs = data.runs.filter((run) => (!data.runFilter || run.state === data.runFilter) && (!filters.get('scene') || run.scene === filters.get('scene')) && run.time >= cutoff && ['', 'none'].includes(filters.get('feedback')) && (!filters.get('model') || run.model === filters.get('model')) && (!filters.has('cancelled') || run.state === 'cancelled') && (!owner || run.owner === owner));
+      byId('run-rows').innerHTML = runs.map((run) => `<tr><td><code>${displayTime(run.time)}</code></td><td><code>#${escapeHTML(run.owner)}</code></td><td><code>${run.id}</code><small class="cell-note">已脱敏</small></td><td>${pill(runNames[run.state], runTones[run.state])}</td><td>${run.steps}</td><td>0</td><td>—</td><td>${run.state === 'cancelled' ? '已撤销' : '—'}</td><td><code>v1</code></td><td>${iconAction('查看运行详情', 'run-detail', 'eye', `data-id="${run.id}" aria-haspopup="dialog"`)}</td></tr>`).join('') || '<tr><td colspan="10">没有符合条件的运行。</td></tr>';
+      byId('run-footer').innerHTML = pageFooter(runs.length);
+    }
+
+    function runSummary(run) {
+      return { id: run.id, status: runNames[run.state], started: displayTime(run.time), ended: run.ended ? displayTime(run.ended) : null, model: run.model, version: 'v1', harness: 'mock', steps: run.steps };
+    }
+
+    function finishModelTest(passed) {
+      const state = passed ? 'verified' : 'failed';
+      if (data.model !== 'enabled') data.model = state;
+      dialog.dataset.testResult = state;
+      audit(passed ? '试跑通过' : '试跑失败', data.modelConfig.key, 'model');
+      dialog.querySelector('[data-action="test-tab"][data-value="result"]').click();
+      modelsPage();
+      returnFocus = main.querySelector('[data-action="test-model"]');
+    }
+
+    function exportRun(summary, format) {
+      const isJson = format === 'json';
+      const content = isJson ? JSON.stringify(summary, null, 2) : `# ${summary.id}\n\n${Object.entries(summary).filter(([key]) => key !== 'id').map(([key, value]) => `- ${key}: ${value ?? '—'}`).join('\n')}`;
+      const download = () => {
+        const url = URL.createObjectURL(new Blob([content], { type: isJson ? 'application/json' : 'text/markdown' }));
+        const link = document.createElement('a');
+        link.href = url;
+        link.download = `${summary.id}.${isJson ? 'json' : 'md'}`;
+        link.click();
+        setTimeout(() => URL.revokeObjectURL(url), 1000);
+      };
+      if (isJson || !navigator.clipboard) download();
+      else navigator.clipboard.writeText(content).then(() => notify('已复制运行摘要。'), download);
+    }
+
+    function accountPage() {
+      const user = me();
+      main.innerHTML = `<div class="stack">
+          <section class="surface identity-card"><span class="avatar ${user.color}" aria-hidden="true">${escapeHTML(user.name[0])}</span><div><div class="channel-meta"><h1 tabindex="-1">${escapeHTML(user.name)}</h1><small class="tag">${roleNames[user.role]}</small></div><p class="hint">@${escapeHTML(user.name)} · ${escapeHTML(user.email)}</p><p class="hint">${user.date} 加入</p></div>${action('编辑资料', 'account-edit')}${action('退出登录', 'logout')}</section>
+          ${tabButtons('account-tab', '账户设置', { overview: '概览', profile: '资料', security: '安全' }, data.accountTab)}
+          ${data.accountTab === 'overview' ? `<section class="surface detail stack"><h2>账户概览</h2>${recordGrid([['组织', 'MIDR'], ['角色', roleNames[user.role]], ['登录邮箱', escapeHTML(user.email)], ['有效会话', data.otherSessions.has(user.id) ? '2' : '1']])}</section>` : ''}
+          ${data.accountTab === 'profile' ? `<div class="account-layout"><section class="surface detail"><form class="stack" id="profile-form"><label class="field">显示名<input name="displayName" required maxlength="80" value="${escapeHTML(user.name)}"></label><label class="field">登录邮箱<input value="${escapeHTML(user.email)}" readonly></label><div><button class="btn primary" type="submit">保存资料</button></div></form></section><section class="surface detail stack"><h2>头像</h2><div class="person"><span class="avatar ${user.color}" aria-hidden="true">${escapeHTML(user.name[0])}</span><p class="hint">当前使用显示名首字。</p></div></section></div>` : data.accountTab === 'security' ? `
+          <div class="account-layout">
+          <section class="surface detail stack"><form class="stack" id="password-form"><div><h2>修改密码</h2><p class="hint">修改后，所有设备需重新登录。</p></div>
+            <label class="field">当前密码<input name="current" type="password" autocomplete="current-password" required></label>
+            <label class="field">新密码<input name="next" type="password" autocomplete="new-password" minlength="15" maxlength="128" required></label>
+            <label class="field">确认新密码<input name="confirm" type="password" autocomplete="new-password" required></label>
+            <p class="status" data-kind="error" id="password-feedback" role="status"></p><div><button class="btn primary" type="submit">修改密码</button></div></form></section>
+          <section class="surface detail stack"><h2>规则说明</h2><p class="hint">密码为 15–128 字符，支持粘贴。</p></section>
+          </div><section class="surface" aria-labelledby="sessions-title"><div class="surface-head"><h2 id="sessions-title">登录会话</h2></div>
+            <table><thead><tr><th scope="col">设备</th><th scope="col">状态</th><th scope="col"><span class="sr-only">操作</span></th></tr></thead><tbody>
+              <tr><td>当前浏览器</td><td>${pill('当前会话', 'ok')}</td><td>${iconAction('撤销当前会话', 'logout', 'logout')}</td></tr>
+              ${data.otherSessions.has(user.id) ? `<tr><td>另一设备</td><td>${pill('有效', 'ok')}</td><td>${iconAction('撤销会话', 'revoke', 'logout')}</td></tr>` : ''}
+            </tbody></table>
+          </section>` : ''}
+        </div>`;
+    }
+
+    function loginPage() {
+      const pending = data.members.filter((member) => member.state === 'invited');
+      main.innerHTML = `<section class="auth-stage" data-open="${data.loginOpen}">
+        ${data.loginOpen ? '' : '<span class="stage-kicker">MIDR 平台工作区</span>'}<h1 tabindex="-1">进入你的<em>工作区</em></h1>
+        ${data.loginOpen ? `<div class="surface login stack" aria-labelledby="login-title">
+          <div class="section-line"><h2 id="login-title">登录</h2><button class="link-btn" type="button" data-action="close-login" aria-label="收起登录表单">×</button></div>
+          <form id="login-form" class="stack">
+            <label class="field"><span class="sr-only">工作邮箱</span><input type="email" name="email" autocomplete="username" placeholder="工作邮箱" required></label>
+            <div class="secret-field"><label class="field"><span class="sr-only">密码</span><input type="password" name="password" autocomplete="current-password" placeholder="密码" required aria-describedby="login-feedback"></label><button class="link-btn" type="button" data-action="show-password" aria-pressed="false">显示</button></div>
+            <p class="status" id="login-feedback" role="status"></p>
+            <button type="submit" class="btn primary">登录 →</button>
+          </form>
+          <details class="login-demo"><summary>原型预览</summary><div class="stack">
+            ${action('填入所有者样例', 'fill-login')}
+            ${pending.length ? `<div><p class="hint">待接受的样例邀请</p>${pending.map((member) => `<button class="link-btn" type="button" data-action="accept" data-id="${member.id}">接受 ${escapeHTML(member.email)} 的邀请</button>`).join('')}</div>` : ''}
+          </div></details></div>` : `<p class="hint">使用工作邮箱登录 MIDR</p><div class="idea-dock"><span>登录组织工作区</span>${action('进入工作区 →', 'open-login', 'primary')}</div>`}
+        </section>`;
+    }
+
+    function openDialog(title, content, style = '') {
+      if (!dialog.open) returnFocus = document.activeElement;
+      dialog.className = style;
+      byId('dialog-title').textContent = title;
+      byId('dialog-body').innerHTML = content;
+      if (!dialog.open) dialog.showModal();
+      dialog.querySelector('[data-initial-focus]')?.focus();
+    }
+
+    function memberDialog(member, tab = 'overview') {
+      dialog.dataset.member = member.id;
+      const order = memberMatches();
+      const position = order.indexOf(member);
+      const events = data.audit.filter((event) => [member.email, member.name].includes(event.target));
+      const eventList = events.length ? events.map((event) => `<p>${escapeHTML(event.action)} · ${escapeHTML(event.actor)} · ${displayTime(event.time)}</p>`).join('') : '<p class="hint record-empty">暂无管理员操作</p>';
+      const step = (item, label, glyph) => `<button class="btn row-trigger" type="button" aria-label="${label}" data-action="member-step" ${item ? `data-id="${item.id}"` : 'disabled'}>${glyph}</button>`;
+      const tabs = { overview: '概览', logs: '操作记录', signins: '登录', access: '组织权限' };
+      openDialog(`${member.name} 的详情`, `<div class="record-head">
+        <span class="avatar ${member.color}" aria-hidden="true">${escapeHTML(member.name[0])}</span>
+        <div><div class="channel-meta"><h2>${escapeHTML(member.name)}</h2><span class="tag">${roleNames[member.role]}</span>${pill(stateNames[member.state], stateTones[member.state])}</div><small>${escapeHTML(member.email)} · ID ${data.members.indexOf(member) + 1}</small></div>
+        <div class="row-actions">${step(order[position - 1], '上一位成员', '⌃')}${step(order[position + 1], '下一位成员', '⌄')}<button class="btn row-trigger" type="button" aria-label="关闭成员详情" data-action="close">×</button></div>
+        </div>
+        <div class="record-summary"><div class="record-stats"><div><small>组织</small><b>MIDR</b></div><div><small>角色</small><b>${roleNames[member.role]}</b></div><div><small>会话</small><b>${data.otherSessions.has(member.id) ? 2 : Number(member.state === 'active')}</b></div></div>
+        ${canEditMember(member) ? `<div class="row-actions">
+          ${member.state === 'invited' ? `<button class="btn" type="button" data-action="resend" data-id="${member.id}">重发邀请</button>` : ''}
+          ${member.state === 'active' ? `<button class="btn" type="button" data-action="password-reset" data-id="${member.id}">签发重置链接</button>` : ''}
+          ${member.state !== 'invited' ? `<button class="btn danger" type="button" data-action="member-state" data-id="${member.id}">${member.state === 'active' ? '停用成员' : '恢复成员'}</button>` : ''}
+        </div>` : ''}</div>
+        ${tabButtons('member-tab', '成员详情', tabs, tab)}
+        <section class="record-scroll stack">${{
+          overview: `${recordGrid([['注册时间', member.date], ['邮箱', escapeHTML(member.email)], ['最近登录', member.state === 'active' ? '样例会话' : '—'], ['邮箱验证', member.state === 'invited' ? '待接受' : '已验证'], ['组织角色', roleNames[member.role]], ['账号状态', stateNames[member.state]]])}<div class="section-line"><h2>最近管理员操作</h2><button class="link-btn" type="button" data-action="member-tab" data-value="logs">查看全部</button></div>${eventList}`,
+          logs: `<h2>近期管理操作</h2>${eventList}`,
+          signins: `${recordGrid([['当前会话', member.state === 'active' ? '有效' : '—'], ['其他设备', data.otherSessions.has(member.id) ? '1 台' : '—']])}<p class="hint record-empty">暂无更多登录记录</p>`,
+          access: recordGrid([['组织', 'MIDR'], ['角色', roleNames[member.role]], ['管理后台', member.role === 'member' ? '不可访问' : '可访问']]),
+        }[tab]}</section>`, 'wide member-detail');
+      dialog.dataset.tab = tab;
+    }
+
+    function memberStateDialog(member) {
+      const suspending = member.state === 'active';
+      openDialog(suspending ? '停用成员' : '恢复成员', `<div class="stack"><p>${suspending ? `停用 ${escapeHTML(member.name)} 会撤销该成员的登录会话。` : `${escapeHTML(member.name)} 可在恢复后重新登录。`}</p>
+        <div class="row-actions"><button class="btn" type="button" data-action="close" data-initial-focus>取消</button><button class="btn primary" type="button" data-action="confirm-state" data-id="${member.id}">${suspending ? '确认停用' : '确认恢复'}</button></div></div>`);
+    }
+
+    function inviteDialog() {
+      openDialog('邀请成员', `<form id="invite-form" class="stack">
+        <label class="field">邮箱<input type="email" name="email" placeholder="name@example.test" required data-initial-focus></label>
+        <label class="field">显示名<input name="name" maxlength="80" required></label>
+        <p class="status" id="invite-feedback" role="status"></p>
+        <div class="row-actions">${action('取消', 'close')}<button class="btn primary" type="submit">生成邀请</button></div></form>`);
+    }
+
+    function completeRun(thread, run) {
+      if (!data.threads.includes(thread) || run.state !== 'running') return;
+      run.state = 'succeeded';
+      run.steps = 3;
+      run.ended = new Date();
+      thread.state = 'succeeded';
+      thread.messages.push({ type: 'assistant', text: assistantReply(run, thread.messages.at(-1).text) });
+      if ((data.page === 'agent' || assistantPanel()) && selectedThread() === thread) {
+        const focusComposer = Boolean(document.activeElement.closest('.composer'));
+        refreshAgentSurface();
+        if (focusComposer) agentSurface().querySelector('textarea')?.focus();
+      }
+      syncAssistantLaunchers();
+      if (data.page === 'runs') renderRunRows();
+    }
+
+    function assistantReply(run, prompt) {
+      if (run.scene === 'canvas') {
+        if (prompt.includes('人物')) return '离线示例 · 人物资产清单\n\n• 旅人：深色风衣、手提行李\n• 场景素材：雨夜街道、亮灯的车站\n• 音效素材：雨声、远处车声';
+        if (prompt.includes('整理')) return '离线示例 · 画布排布建议\n\n将街角远景、旅人中景和手部特写归入「雨后的街角」，按镜头顺序从左到右排列。';
+        return '离线示例 · 雨后的街角\n\n1. 远景：雨后的街道，车站的灯映在积水里。\n2. 中景：旅人提着行李走进灯下。\n3. 特写：旅人松开手，雨珠从行李把手滑落。';
+      }
+      if (prompt.includes('失败')) return '离线示例 · 最近失败记录\n\n样例渠道曾因上游响应超时试跑失败。可在模型试跑的「日志」查看错误摘要。';
+      if (prompt.includes('审计') || prompt.includes('变更')) return '离线示例 · 操作审计\n\n可在操作审计按成员或模型分类查看样例变更和操作者。';
+      return '离线模拟结果：服务状态正常。\n\n• Go API：可用\n• PostgreSQL：可用\n• Agent：可用';
+    }
+
+    function setIdentity(identity) {
+      data.identity = identity;
+      data.threadId = '';
+      data.canvasThreadId = '';
+      data.assistantDrafts = {};
+      data.assistantContextRemoved = false;
+      data.accountTab = 'profile';
+      data.loginOpen = false;
+      showPage(identity === 'guest' ? 'login' : hasAdmin() ? 'members' : 'agent');
+    }
+
+    const handlers = {
+      'row-menu'(member, button) {
+        const menu = byId('row-menu');
+        if (menu.matches(':popover-open')) {
+          menu.hidePopover();
+          if (rowMenuAnchor === button) return;
+        }
+        rowMenuAnchor?.setAttribute('aria-expanded', 'false');
+        rowMenuAnchor = button;
+        menu.innerHTML = member ? `<button class="btn" type="button" data-action="member" data-id="${member.id}">查看详情</button>` : `<button class="btn" type="button" data-action="adapter-detail" data-value="${button.dataset.value}">查看详情</button><button class="btn" type="button" data-action="adapter-versions" data-value="${button.dataset.value}">版本历史</button>`;
+        button.setAttribute('aria-expanded', 'true');
+        menu.showPopover({ source: button });
+        const bounds = button.getBoundingClientRect();
+        menu.style.left = `${Math.max(8, Math.min(bounds.right - menu.offsetWidth, innerWidth - menu.offsetWidth - 8))}px`;
+        menu.style.top = `${bounds.bottom + menu.offsetHeight + 8 <= innerHeight ? bounds.bottom + 4 : Math.max(8, bounds.top - menu.offsetHeight - 4)}px`;
+        menu.querySelector('button').focus();
+      },
+      'toggle-assistant': () => toggleAssistant(assistantDrawer),
+      'toggle-floating': () => toggleAssistant(assistantFloating),
+      'close-assistant': () => closeAssistant(true),
+      'switch-assistant'() {
+        const target = assistantPanel() === assistantDrawer ? assistantFloating : assistantDrawer;
+        setAssistantPanel(target);
+        target.querySelector('[data-action="switch-assistant"]').focus();
+      },
+      invite: inviteDialog,
+      close: () => dialog.close(),
+      member(member) { memberDialog(member); },
+      'member-step'(member, button) {
+        const label = button.getAttribute('aria-label');
+        memberDialog(member, dialog.dataset.tab);
+        const step = dialog.querySelector(`[aria-label="${label}"]`);
+        (step.disabled ? dialog.querySelector('[aria-label="关闭成员详情"]') : step).focus();
+      },
+      'member-tab'(_member, button) {
+        const member = data.members.find((item) => item.id === dialog.dataset.member);
+        memberDialog(member, button.dataset.value);
+        dialog.querySelector('[aria-pressed="true"]').focus();
+      },
+      'member-state': memberStateDialog,
+      'confirm-state'(member) {
+        member.state = member.state === 'active' ? 'disabled' : 'active';
+        member.date = '刚刚';
+        const operation = member.state === 'disabled' ? '停用成员' : '恢复成员';
+        if (member.state === 'disabled') data.otherSessions.delete(member.id);
+        audit(operation, member.email);
+        dialog.close();
+        membersPage();
+        main.querySelector(`[data-action="member"][data-id="${member.id}"]`)?.focus();
+        notify(`${member.name} · ${stateNames[member.state]}`);
+      },
+      resend(member) {
+        audit('重发成员邀请', member.email);
+        notify('样例邀请已重发。可在访客登录页模拟接受。');
+      },
+      'password-reset'(member) {
+        audit('签发密码重置链接', member.email);
+        notify('已记录样例重置操作。');
+      },
+      accept(member) {
+        member.state = 'active';
+        member.date = '刚刚';
+        audit('接受邀请', member.email);
+        loginPage();
+        notify('邀请已接受。可使用样例密码登录组织。');
+      },
+      prev() { data.pageIndex -= 1; renderMemberRows(); },
+      next() { data.pageIndex += 1; renderMemberRows(); },
+      'channel-create': () => channelEditor(true),
+      'channel-edit': () => channelEditor(),
+      'channel-filter'(_member, button) {
+        data.channelFilter = button.dataset.value;
+        main.querySelectorAll('[data-action="channel-filter"]').forEach((option) => option.setAttribute('aria-pressed', String(option === button)));
+        filterChannels();
+      },
+      'channel-key'() {
+        openDialog(`设置「${data.channel.name}」的 Key`, `<form id="key-form" class="stack"><p class="hint">渠道 key · <code>local-mock</code></p>${field('API Key（样例）', 'apiKey', '', 'required type="password" autocomplete="off" placeholder="样例 API Key" data-initial-focus')}${field('Secret Key（可选）', 'secretKey', '', 'type="password" autocomplete="off" placeholder="样例 Secret Key"')}<p class="hint">仅签名协议需要 Secret Key</p>${editorFooter()}</form>`, 'key-editor configuration-dialog');
+      },
+      'channel-toggle'() {
+        data.channel.enabled = !data.channel.enabled;
+        if (!data.channel.enabled && data.model === 'enabled') data.model = 'verified';
+        data.channelFilter = 'all';
+        modelsPage();
+        main.querySelector('[data-action="channel-toggle"]').focus();
+        notify(data.channel.enabled ? '已启用样例渠道。' : '已停用样例渠道。');
+      },
+      'add-user-agent'() {
+        const headers = byId('headers-fields');
+        headers.insertAdjacentHTML('beforeend', channelHeaderRow('User-Agent', 'MIDR-Prototype/1.0'));
+        headers.lastElementChild.querySelector('[name="headerValue"]').focus();
+        updateHeaderCount();
+      },
+      'add-header'() {
+        const headers = byId('headers-fields');
+        headers.insertAdjacentHTML('beforeend', channelHeaderRow());
+        headers.lastElementChild.querySelector('input').focus();
+        updateHeaderCount();
+      },
+      'remove-header'(_member, button) {
+        const row = button.closest('.channel-header-row');
+        const next = row.nextElementSibling ?? row.previousElementSibling;
+        row.remove();
+        updateHeaderCount();
+        (next?.querySelector('input') ?? dialog.querySelector('[data-action="add-header"]')).focus();
+      },
+      'model-create': () => modelEditor(true),
+      'model-edit': () => modelEditor(),
+      'model-delete'() {
+        openDialog('删除模型', `<div class="stack"><p>确认删除「${escapeHTML(data.modelConfig.name)}」？</p><div class="row-actions">${action('取消', 'close')}${action('删除模型', 'confirm-model-delete', 'danger')}</div></div>`);
+      },
+      'confirm-model-delete'() {
+        data.modelRemoved = true;
+        data.model = 'draft';
+        audit('删除模型', data.modelConfig.key, 'model');
+        dialog.close();
+        modelsPage();
+        main.querySelector('[data-action="model-create"]').focus();
+      },
+      'model-pull'() {
+        openDialog('选择要导入的模型', `<div class="stack"><p class="hint record-empty">上游没有返回模型</p><div class="row-actions">${action('关闭', 'close')}${action('手动新增模型', 'model-create', 'primary')}</div></div>`, 'wide');
+      },
+      'model-tab'(_member, button) {
+        dialog.querySelectorAll('[data-action="model-tab"]').forEach((tab) => tab.setAttribute('aria-pressed', String(tab === button)));
+        dialog.querySelectorAll('[data-model-panel]').forEach((panel) => { panel.hidden = panel.dataset.modelPanel !== button.dataset.value; });
+        syncModelEditor();
+      },
+      'adapter-detail'(_member, button) { adapterDialog(button.dataset.value); },
+      'adapter-versions'(_member, button) { adapterDialog(button.dataset.value, 'versions'); },
+      'select-protocol'(_member, button) { selectProtocol(adapterByKey(button.dataset.value)); },
+      'adapter-page'(_member, button) {
+        data.adapterPage = Number(button.dataset.value);
+        filterAdapters(false);
+        byId('adapter-footer').querySelector('button:not(:disabled)').focus();
+      },
+      'adapter-filter'(_member, button) {
+        main.querySelectorAll('[data-action="adapter-filter"]').forEach((option) => option.setAttribute('aria-pressed', String(option === button)));
+        filterAdapters();
+      },
+      'adapter-tab'(_member, button) {
+        adapterDialog(dialog.dataset.adapter, button.dataset.value);
+        dialog.querySelector('[aria-pressed="true"]').focus();
+      },
+      'adapter-channel'() { dialog.close(); showPage('models'); },
+      'test-model'() {
+        const name = escapeHTML(data.modelConfig.name);
+        const capability = modelKinds[data.modelConfig.kind ?? 'text'];
+        dialog.dataset.testResult = data.model === 'enabled' ? 'verified' : data.model;
+        openDialog('模型试跑', `<div class="record-head"><span class="avatar" aria-hidden="true">M</span><div><h2>测试 ${name}</h2></div><button class="btn row-trigger" type="button" data-action="close" aria-label="关闭模型试跑">×</button></div>
+          <div class="test-layout"><section class="stack"><div class="test-card stack"><div class="section-line"><div class="channel-meta"><span class="avatar" aria-hidden="true">M</span><b>${name}</b></div><span class="tag">${capability}</span></div><label class="field">样例请求<textarea id="test-prompt" rows="2">检查服务状态</textarea></label>${action('开始测试', 'model-passed', 'primary')}</div>${action('只看请求（不发送）', 'test-request')}${action('模拟连接超时', 'model-failed')}</section>
+          <section>${tabButtons('test-tab', '试跑输出', { result: '结果', request: '请求描述', trace: '追踪', logs: '日志' }, 'result')}<p class="hint test-response" id="test-output" role="status"></p></section></div><footer class="editor-footer">${action('关闭', 'close')}</footer>`, 'test-editor');
+        dialog.querySelector('[data-action="test-tab"]').click();
+      },
+      'test-tab'(_member, button) {
+        dialog.querySelectorAll('[data-action="test-tab"]').forEach((tab) => tab.setAttribute('aria-pressed', String(tab === button)));
+        const state = dialog.dataset.testResult;
+        byId('test-output').textContent = {
+          result: { draft: '还没有试跑', verified: '试跑通过 · 本地 Mock', failed: 'UPSTREAM_TIMEOUT · REQ-DEMO' }[state],
+          request: `本地 Mock · ${data.modelConfig.key}\n样例请求：${byId('test-prompt').value}`,
+          trace: state === 'draft' ? '还没有追踪记录' : '请求解析 → Mock 适配器 → 结果校验',
+          logs: state === 'failed' ? 'UPSTREAM_TIMEOUT · REQ-DEMO' : '暂无异常记录',
+        }[button.dataset.value];
+      },
+      'test-request'() { dialog.querySelector('[data-action="test-tab"][data-value="request"]').click(); },
+      'model-failed': () => finishModelTest(false),
+      'model-passed': () => finishModelTest(true),
+      'enable-model'() {
+        if (!isOwner() || data.model !== 'verified' || !data.channel.enabled || data.disabledAdapters.has(modelAdapter()?.key)) return;
+        data.model = 'enabled';
+        audit('启用模型', data.modelConfig.key, 'model');
+        modelsPage();
+        byId('model-online-switch').focus();
+        notify(`成员现在可使用 ${data.modelConfig.key}。`);
+      },
+      'disable-model'() {
+        data.model = 'verified';
+        audit('停用模型', data.modelConfig.key, 'model');
+        modelsPage();
+        byId('model-online-switch').focus();
+        notify('已停用模型。');
+      },
+      'new-thread'() {
+        const number = data.nextThread++;
+        const thread = { id: `thread-${number}`, owner: me().id, canvas: data.page === 'canvas', title: `会话 ${number}`, state: 'idle', messages: [] };
+        data.threads.push(thread);
+        data[threadSlot()] = thread.id;
+        data.assistantDrafts[threadSlot()] = '';
+        refreshAgentSurface();
+        const surface = agentSurface();
+        const input = surface.querySelector('textarea');
+        (input.disabled ? surface.querySelector('[aria-current="true"]') : input).focus();
+      },
+      'agent-prompt'(_member, button) {
+        const input = agentSurface().querySelector('textarea');
+        input.value = button.dataset.value;
+        input.dispatchEvent(new Event('input', { bubbles: true }));
+        input.focus();
+      },
+      'assistant-settings'(_member, button) {
+        const settings = byId('assistant-settings');
+        settings.hidden = !settings.hidden;
+        button.setAttribute('aria-expanded', String(!settings.hidden));
+        if (!settings.hidden) byId('assistant-activity').focus();
+      },
+      'assistant-context'() {
+        const surface = agentSurface();
+        const message = surface.querySelector('textarea').value;
+        const thread = selectedThread();
+        if (thread) thread.context = data.page;
+        data.assistantContextRemoved = false;
+        if (surface === main && !thread) {
+          handlers['new-thread']();
+          selectedThread().context = data.page;
+        }
+        refreshAgentSurface();
+        const input = agentSurface().querySelector('textarea');
+        input.value = message;
+        input.dispatchEvent(new Event('input', { bubbles: true }));
+        input.focus();
+      },
+      'assistant-remove-context'() {
+        const thread = selectedThread();
+        if (thread) thread.context = '';
+        data.assistantContextRemoved = true;
+        const input = agentSurface().querySelector('textarea');
+        agentSurface().querySelector('.assistant-context').remove();
+        input.focus();
+      },
+      thread(_member, button) {
+        data[threadSlot()] = button.dataset.id;
+        data.assistantDrafts[threadSlot()] = '';
+        refreshAgentSurface();
+        const history = agentSurface().querySelector('details.threads');
+        if (history) history.open = true;
+        agentSurface().querySelector('[aria-current="true"]').focus();
+      },
+      'cancel-run'() {
+        const thread = selectedThread();
+        if (thread?.state !== 'running') return;
+        thread.state = 'cancelled';
+        thread.currentRun.state = 'cancelled';
+        thread.currentRun.ended = new Date();
+        thread.messages.push({ type: 'assistant', text: '运行已取消。' });
+        refreshAgentSurface();
+        agentSurface().querySelector('textarea')?.focus();
+        if (data.page === 'runs') renderRunRows();
+        notify('运行已取消。');
+      },
+      revoke() {
+        data.otherSessions.delete(me().id);
+        accountPage();
+        main.querySelector('h1').focus();
+        notify('另一设备会话已撤销。');
+      },
+      'audit-detail'(_member, button) {
+        const event = data.audit[Number(button.dataset.index)];
+        const category = event.module === 'model' ? '模型' : '成员';
+        openDialog('操作详情', `<div class="stack"><div class="audit-summary stack"><div class="channel-meta"><span class="tag">手动</span><h2>${escapeHTML(event.action)}</h2></div><code>动作 · ${event.module}</code><p class="hint">${displayTime(event.time)} · MIDR 审计</p></div><div class="audit-columns"><div class="mini-card"><small>操作者</small><b>${escapeHTML(event.actor)}</b></div><div class="mini-card"><small>对象</small><b>${escapeHTML(event.target)}</b><small>${category}</small></div><div class="mini-card"><small>变化</small><b>—</b></div></div><h2>详情数据</h2><p class="hint">暂无附加数据</p></div>`, 'audit-detail');
+      },
+      'run-detail'(_member, button) {
+        const run = data.runs.find((item) => item.id === button.dataset.id);
+        dialog.dataset.run = run.id;
+        const summary = runSummary(run);
+        openDialog('运行详情', `<div class="record-head"><div><h2>运行详情</h2><small><code>${run.id}</code></small></div><button class="btn row-trigger" type="button" data-action="close" aria-label="关闭运行详情">×</button></div>
+          <section class="run-section run-summary stack"><div><small class="hint">用户请求</small><p class="mini-card">已脱敏 · 在本人会话查看请求内容</p></div>${recordGrid([['状态', pill(summary.status, runTones[run.state])], ['创建时间', summary.started], ['结束时间', summary.ended ?? '—'], ['耗时', run.ended ? `${((run.ended - run.time) / 1000).toFixed(1)} s` : '—'], ['步数', summary.steps ?? '—'], ['积分', '0'], ['Token（输入 / 输出）', '— / —']])}</section>
+          <div class="run-exports"><button class="btn" type="button" data-action="run-export" data-value="markdown">复制为 Markdown</button><button class="btn" type="button" data-action="run-export" data-value="json">↓ 下载 JSON</button></div>
+          <div class="run-section stack"><section class="stack"><h3>Harness</h3>${recordGrid([['提示词版本', 'v1'], ['harness_key', '<code>mock</code>'], ['构建（build_sha）', '—'], ['模型', escapeHTML(run.model)], ['技能版本', '没有读取技能']])}</section><section><h3>用户信号</h3><p class="hint">${run.state === 'cancelled' ? '用户已取消运行' : '没有用户反馈或撤销'}</p></section><section><h3>时间线</h3><p class="hint">${summary.started} · 已开始${summary.ended ? `<br>${summary.ended} · ${summary.status}` : ''}</p></section></div>`, 'run-drawer');
+      },
+      'run-export'(_member, button) {
+        const run = data.runs.find((item) => item.id === dialog.dataset.run);
+        if (run) exportRun(runSummary(run), button.dataset.value);
+      },
+      'account-edit'() { data.accountTab = 'profile'; accountPage(); byId('profile-form').elements.displayName.focus(); },
+      'account-tab'(_member, button) {
+        data.accountTab = button.dataset.value;
+        accountPage();
+        main.querySelector('[aria-pressed="true"]').focus();
+      },
+      logout() { setIdentity('guest'); notify('当前会话已退出。'); },
+      'open-login'() {
+        data.loginOpen = true;
+        loginPage();
+        byId('login-form').elements.email.focus();
+      },
+      'close-login'() {
+        data.loginOpen = false;
+        loginPage();
+        main.querySelector('[data-action="open-login"]').focus();
+      },
+      'show-password'(_member, button) {
+        const field = byId('login-form').elements.password;
+        const show = field.type === 'password';
+        field.type = show ? 'text' : 'password';
+        button.setAttribute('aria-pressed', String(show));
+        button.textContent = show ? '隐藏' : '显示';
+      },
+      'fill-login'() {
+        const form = byId('login-form');
+        const owner = data.members.find((member) => member.id === 'owner');
+        form.elements.email.value = owner.email;
+        form.elements.password.value = passwordOf(owner);
+        form.querySelector('[type="submit"]').focus();
+      },
+    };
+
+    function updateFilter(key, value) {
+      data[key] = value;
+      data.pageIndex = 0;
+      renderMemberRows();
+    }
+
+    document.addEventListener('click', (event) => {
+      const navigation = event.target.closest('[data-page]');
+      if (navigation) showPage(navigation.dataset.page);
+      const filter = event.target.closest('[data-state-filter]');
+      if (filter) {
+        updateFilter('stateFilter', filter.dataset.stateFilter);
+        for (const option of main.querySelectorAll('[data-state-filter]')) {
+          option.setAttribute('aria-pressed', String(option === filter));
+        }
+      }
+      const button = event.target.closest('[data-action]');
+      if (!button || button.disabled) return;
+      if (button.closest('#row-menu')) {
+        byId('row-menu').hidePopover();
+        rowMenuAnchor?.focus();
+      }
+      const member = data.members.find((item) => item.id === button.dataset.id);
+      handlers[button.dataset.action]?.(member, button);
+    });
+
+    document.addEventListener('submit', (event) => {
+      const form = event.target;
+      if (form.id === 'run-filters') {
+        event.preventDefault();
+        renderRunRows();
+        return;
+      }
+      if (!['login-form', 'invite-form', 'compose-message', 'profile-form', 'password-form', 'channel-form', 'model-form', 'key-form'].includes(form.id)) return;
+      event.preventDefault();
+      if (['channel-form', 'model-form', 'key-form'].includes(form.id)) {
+        const fields = new FormData(form);
+        if (form.id === 'model-form' && !fields.get('kind')) {
+          form.querySelector('[data-action="model-tab"][data-value="basic"]').click();
+          form.querySelector('[name="kind"]').focus();
+          notify('请选择模型能力。');
+          return;
+        }
+        if (form.dataset.create === 'true') {
+          const name = fields.get(form.id === 'channel-form' ? 'channelName' : 'displayName').trim();
+          openDialog('配置预览', `<div class="stack">${recordGrid([['名称', escapeHTML(name)], ['状态', '样例草稿']])}<p class="hint">此预览使用本地样例。</p><div class="row-actions">${action('完成', 'close', 'primary')}</div></div>`);
+          return;
+        }
+        if (form.id === 'channel-form') {
+          const headerValues = fields.getAll('headerValue');
+          const headers = fields.getAll('headerName').map((header, index) => ({ name: header.trim(), value: headerValues[index] })).filter((header) => header.name);
+          Object.assign(data.channel, { name: fields.get('channelName').trim(), endpoint: fields.get('endpoint').trim(), limit: fields.get('limit'), parallel: fields.get('parallel'), generations: fields.get('generations'), enabled: fields.has('enabled'), headers });
+          if (!data.channel.enabled && data.model === 'enabled') data.model = 'verified';
+          data.channelSearch = '';
+          data.channelFilter = 'all';
+        }
+        if (form.id === 'model-form') {
+          if (fields.get('kind') !== 'agent' && !fields.get('protocolKey')) {
+            dialog.querySelector('[data-action="model-tab"][data-value="basic"]').click();
+            byId('protocol-search')?.focus();
+            notify('请先选择模型能力与已启用的协议。');
+            return;
+          }
+          Object.assign(data.modelConfig, { name: fields.get('displayName').trim(), key: fields.get('modelKey').trim(), description: fields.get('description').trim(), order: fields.get('order'), tokens: fields.get('tokens'), kind: fields.get('kind'), settings: Object.fromEntries(fields) });
+          data.modelRemoved = false;
+          data.model = 'draft';
+        }
+        if (form.id === 'key-form') data.channel.keySet = true;
+        const target = { 'channel-form': 'channel-edit', 'model-form': 'model-edit', 'key-form': 'channel-key' }[form.id];
+        dialog.close();
+        modelsPage();
+        main.querySelector(`[data-action="${target}"]`)?.focus();
+        notify('样例配置已更新。');
+      }
+      if (form.id === 'login-form') {
+        const email = form.elements.email.value.trim().toLowerCase();
+        const member = data.members.find((item) => item.email === email && item.state === 'active');
+        if (!member || form.elements.password.value !== passwordOf(member)) {
+          const status = byId('login-feedback');
+          status.dataset.kind = 'error';
+          status.textContent = '邮箱或密码不匹配。';
+          form.elements.password.value = '';
+          form.elements.password.focus();
+          return;
+        }
+        if (member.role === 'member') roleIds.member = member.id;
+        setIdentity(member.role);
+        notify('登录成功。');
+      }
+      if (form.id === 'profile-form') {
+        const name = form.elements.displayName.value.trim();
+        if (!name) {
+          form.elements.displayName.setCustomValidity('请输入显示名。');
+          form.elements.displayName.reportValidity();
+          return;
+        }
+        me().name = name;
+        render();
+        byId('profile-form').elements.displayName.focus();
+        notify('资料已保存。');
+      }
+      if (form.id === 'password-form') {
+        const user = me();
+        const next = form.elements.next.value;
+        const current = passwordOf(user);
+        const valid = next.length >= 15 && next.length <= 128 && next !== current && next === form.elements.confirm.value;
+        if (form.elements.current.value !== current || !valid) {
+          byId('password-feedback').textContent = '请检查当前密码、新密码长度和两次输入。';
+          return;
+        }
+        user.demoPassword = next;
+        data.otherSessions.delete(user.id);
+        setIdentity('guest');
+        handlers['open-login']();
+        notify('密码已修改，请重新登录。');
+      }
+      if (form.id === 'invite-form') {
+        const email = form.elements.email.value.trim().toLowerCase();
+        const name = form.elements.name.value.trim();
+        if (!name || data.members.some((item) => item.email === email)) {
+          const status = byId('invite-feedback');
+          status.dataset.kind = 'error';
+          status.textContent = name ? '此邮箱已有成员或待接受邀请。' : '请输入显示名。';
+          return;
+        }
+        data.members.unshift({ id: `member-${data.nextMember++}`, name, email, role: 'member', state: 'invited', color: 'gold', date: '刚刚' });
+        audit('发出成员邀请', email);
+        data.search = '';
+        data.stateFilter = '';
+        data.roleFilter = '';
+        data.pageIndex = 0;
+        dialog.close();
+        membersPage();
+        main.querySelector('[data-action="invite"]').focus();
+        notify('已创建邀请。可在访客登录页模拟接受。');
+      }
+      if (form.id === 'compose-message') {
+        let thread = selectedThread();
+        const message = form.elements.message.value.trim();
+        if (!message || thread?.state === 'running') return;
+        const model = form.elements.model.value === 'configured' ? data.modelConfig : demoAgentModel;
+        if (!thread) {
+          handlers['new-thread']();
+          thread = selectedThread();
+        }
+        if (!thread.messages.length) thread.title = message.length > 22 ? `${message.slice(0, 22)}…` : message;
+        thread.messages.push({ type: 'user', text: message });
+        data.assistantDrafts[threadSlot()] = '';
+        thread.state = 'running';
+        const scene = data.page === 'canvas' ? 'canvas' : assistantPanel() ? 'admin' : 'personal';
+        const run = { id: `run-${data.runs.length + 1}`, owner: thread.owner, model: model.key, scene, state: 'running', time: new Date(), steps: 1 };
+        data.runs.unshift(run);
+        thread.currentRun = run;
+        refreshAgentSurface();
+        agentSurface().querySelector('[data-action="cancel-run"]').focus();
+        if (data.page === 'runs') renderRunRows();
+        for (const [step, delay] of [[2, 1100], [3, 3200]]) {
+          setTimeout(() => {
+            if (!data.threads.includes(thread) || run.state !== 'running') return;
+            run.steps = step;
+            refreshRunActivity(run);
+            if (data.page === 'runs') renderRunRows();
+          }, delay);
+        }
+        setTimeout(() => completeRun(thread, run), 5200);
+      }
+    });
+
+    document.addEventListener('input', (event) => {
+      if (event.target.name === 'headerName' && event.target.form?.id === 'channel-form') updateHeaderCount();
+      if (event.target.id === 'search') updateFilter('search', event.target.value);
+      if (event.target.id === 'model-search') filterModels();
+      if (event.target.id === 'adapter-search') filterAdapters();
+      if (event.target.id === 'protocol-search') {
+        const query = event.target.value.trim().toLowerCase();
+        const options = Array.from(dialog.querySelectorAll('[data-action="select-protocol"]'));
+        options.forEach((option) => { option.hidden = !option.dataset.search.includes(query); });
+        byId('protocol-empty').hidden = options.some((option) => !option.hidden);
+      }
+      if (event.target.name === 'message' && event.target.form?.id === 'compose-message') {
+        data.assistantDrafts[threadSlot()] = event.target.value;
+        const send = event.target.form.querySelector('[type="submit"]');
+        if (send) send.disabled = !event.target.value.trim();
+      }
+      if (event.target.form?.id === 'model-form') syncModelEditor();
+      if (event.target.id === 'channel-search') {
+        data.channelSearch = event.target.value;
+        filterChannels();
+      }
+      if (event.target.id === 'audit-search') {
+        data.auditSearch = event.target.value;
+        renderAuditRows();
+      }
+      if (event.target.form?.id === 'profile-form') event.target.setCustomValidity('');
+    });
+    document.addEventListener('change', (event) => {
+      if (event.target.id === 'assistant-activity') {
+        data.showAssistantActivity = event.target.checked;
+        const run = selectedThread()?.currentRun;
+        const composer = agentSurface().querySelector('.composer');
+        if (run?.state === 'running' && data.showAssistantActivity) composer.insertAdjacentHTML('afterbegin', assistantPlan(run));
+        else composer.querySelector('.assistant-plan')?.remove();
+      }
+      if (event.target.form?.id === 'compose-message' && event.target.name === 'model') {
+        data.agentModel = event.target.value;
+        const tokens = data.agentModel === 'configured' ? data.modelConfig.tokens : demoAgentModel.tokens;
+        event.target.form.querySelector('.context-meter').title = `上下文窗口 ${tokens || '—'} Token`;
+      }
+      if (event.target.id === 'model-online-switch') handlers[event.target.checked ? 'enable-model' : 'disable-model']();
+      if (event.target.dataset.toggleAdapter && isOwner()) {
+        const key = event.target.dataset.toggleAdapter;
+        if (event.target.checked) data.disabledAdapters.delete(key);
+        else {
+          data.disabledAdapters.add(key);
+          if (modelAdapter()?.key === key && data.model === 'enabled') data.model = 'verified';
+        }
+        filterAdapters(false);
+        (main.querySelector(`[data-toggle-adapter="${key}"]`) ?? byId('adapter-state')).focus();
+      }
+      if (event.target.id === 'adapter-size') {
+        data.adapterPageSize = Number(event.target.value);
+        filterAdapters();
+        byId('adapter-size').focus();
+      }
+      if (['model-kind-filter', 'model-state-filter'].includes(event.target.id)) filterModels();
+      if (['adapter-source', 'adapter-state'].includes(event.target.id)) filterAdapters();
+      if (event.target.id === 'select-models') byId('select-model').checked = event.target.checked;
+      if (event.target.id === 'select-model') byId('select-models').checked = event.target.checked;
+      if (event.target.form?.id === 'model-form') syncModelEditor();
+      if (event.target.id === 'role-filter') updateFilter('roleFilter', event.target.value);
+      if (event.target.id === 'audit-module') {
+        data.auditModule = event.target.value;
+        renderAuditRows();
+      }
+      if (event.target.id === 'audit-range') {
+        data.auditRange = event.target.value;
+        renderAuditRows();
+      }
+      if (event.target.form?.id === 'run-filters') renderRunRows();
+    });
+    document.addEventListener('reset', (event) => {
+      if (event.target.id === 'run-filters') setTimeout(renderRunRows, 0);
+    });
+    byId('row-menu').addEventListener('toggle', (event) => {
+      if (event.newState === 'closed') rowMenuAnchor?.setAttribute('aria-expanded', 'false');
+    });
+    document.addEventListener('toggle', (event) => {
+      if (event.target.matches?.('.assistant-plan') && selectedThread()?.currentRun) selectedThread().currentRun.planOpen = event.target.open;
+    }, true);
+    function assistantWidthLimits() {
+      const shellBounds = shell.getBoundingClientRect();
+      const mainOffset = main.parentElement.getBoundingClientRect().left - shellBounds.left;
+      const mainSpace = parseFloat(getComputedStyle(shell).getPropertyValue('--assistant-main-space'));
+      const max = Math.max(0, Math.floor(Math.min(assistantWidth.max, shellBounds.width - mainOffset - mainSpace - 8)));
+      const min = compact.matches ? Math.min(180, max) : Math.min(assistantWidth.min, Math.max(0, max - 32));
+      return { min, max };
+    }
+
+    function setAssistantWidth(width) {
+      const { min, max } = assistantWidthLimits();
+      shell.style.setProperty('--assistant-width', `${Math.round(Math.max(min, Math.min(max, width)))}px`);
+    }
+
+    const getAssistantWidth = () => Math.round(assistantDrawer.getBoundingClientRect().width);
+    new ResizeObserver(() => {
+      if (assistantDrawer.hidden) return;
+      const { min, max } = assistantWidthLimits();
+      assistantSizeHandle.setAttribute('aria-valuemin', min);
+      assistantSizeHandle.setAttribute('aria-valuemax', max);
+      assistantSizeHandle.setAttribute('aria-valuenow', Math.max(min, Math.min(max, getAssistantWidth())));
+    }).observe(assistantDrawer);
+
+    assistantSizeHandle.addEventListener('pointerdown', (event) => {
+      if (event.button !== 0 || !event.isPrimary) return;
+      const startX = event.clientX;
+      const startWidth = getAssistantWidth();
+      assistantSizeHandle.focus();
+      assistantSizeHandle.setPointerCapture(event.pointerId);
+      shell.classList.add('assistant-resizing');
+      const move = (pointer) => setAssistantWidth(startWidth + startX - pointer.clientX);
+      assistantSizeHandle.addEventListener('pointermove', move);
+      assistantSizeHandle.addEventListener('lostpointercapture', () => {
+        assistantSizeHandle.removeEventListener('pointermove', move);
+        shell.classList.remove('assistant-resizing');
+      }, { once: true });
+    });
+    assistantSizeHandle.addEventListener('keydown', (event) => {
+      if (event.key !== 'ArrowLeft' && event.key !== 'ArrowRight') return;
+      event.preventDefault();
+      const { min, max } = assistantWidthLimits();
+      const preferred = parseFloat(shell.style.getPropertyValue('--assistant-width')) || assistantWidth.default;
+      const width = Math.max(min, Math.min(max, preferred));
+      setAssistantWidth(width + (event.key === 'ArrowLeft' ? 16 : -16));
+    });
+    assistantSizeHandle.addEventListener('dblclick', () => shell.style.setProperty('--assistant-width', `${assistantWidth.default}px`));
+
+    assistantFloating.addEventListener('pointerdown', (event) => {
+      const handle = event.target.closest('.assistant-head');
+      if (!handle || event.target.closest('button, summary, .assistant-settings, .assistant-history') || event.button !== 0 || !event.isPrimary || matchMedia('(max-width: 767px)').matches) return;
+      const bounds = assistantFloating.getBoundingClientRect();
+      const offsetX = event.clientX - bounds.left;
+      const offsetY = event.clientY - bounds.top;
+      assistantFloating.setPointerCapture(event.pointerId);
+      function move(pointer) {
+        const horizontal = Math.min(innerWidth - bounds.width - 8, Math.max(8, pointer.clientX - offsetX));
+        const vertical = Math.min(innerHeight - bounds.height - 8, Math.max(8, pointer.clientY - offsetY));
+        Object.assign(assistantFloating.style, { left: `${horizontal}px`, top: `${vertical}px`, right: 'auto', bottom: 'auto' });
+      }
+      assistantFloating.addEventListener('pointermove', move);
+      assistantFloating.addEventListener('lostpointercapture', () => assistantFloating.removeEventListener('pointermove', move), { once: true });
+    });
+    window.addEventListener('resize', () => assistantFloating.removeAttribute('style'));
+    dialog.addEventListener('invalid', (event) => {
+      const panel = event.target.closest('[data-model-panel]');
+      if (panel?.hidden) dialog.querySelector(`[data-action="model-tab"][data-value="${panel.dataset.modelPanel}"]`).click();
+    }, true);
+    railToggle.addEventListener('click', () => {
+      const opened = shell.classList.toggle(compact.matches ? 'rail-open' : 'rail-collapsed');
+      syncRailToggle();
+      if (compact.matches && opened) byId('rail').querySelector('.nav:not([hidden]) button')?.focus();
+    });
+    compact.addEventListener('change', () => {
+      shell.classList.remove('rail-open');
+      syncRailToggle();
+    });
+    document.addEventListener('keydown', (event) => {
+      if (event.key === 'Escape' && byId('row-menu').matches(':popover-open')) {
+        event.preventDefault();
+        byId('row-menu').hidePopover();
+        rowMenuAnchor?.focus();
+        return;
+      }
+      if (event.key === 'Enter' && !event.shiftKey && !event.isComposing && event.target.matches('#compose-message textarea')) {
+        event.preventDefault();
+        if (event.target.value.trim()) event.target.form.requestSubmit();
+        return;
+      }
+      const panel = assistantPanel();
+      const shortcut = (event.metaKey || event.ctrlKey) && !event.shiftKey && !event.altKey;
+      if (shortcut && !dialog.open && ((event.key.toLowerCase() === 'j' && !assistantTrigger.hidden && me()) || (event.key === '/' && data.page === 'canvas'))) {
+        event.preventDefault();
+        handlers[data.page === 'canvas' ? 'toggle-floating' : 'toggle-assistant']();
+        return;
+      }
+      if (event.key === 'Escape' && !dialog.open && panel) {
+        if (!byId('assistant-settings').hidden) {
+          const settings = panel.querySelector('[data-action="assistant-settings"]');
+          handlers['assistant-settings'](null, settings);
+          settings.focus();
+          return;
+        }
+        if (selectedThread()?.state === 'running') handlers['cancel-run']();
+        else closeAssistant(true);
+        return;
+      }
+      if (event.key === '/' && data.page === 'members' && !dialog.open && !event.target.closest('input, textarea, select, [contenteditable]')) {
+        event.preventDefault();
+        byId('search').focus();
+      }
+      if (event.key === 'Escape' && !dialog.open && shell.classList.contains('rail-open')) {
+        shell.classList.remove('rail-open');
+        syncRailToggle();
+        railToggle.focus();
+      }
+    });
+    byId('theme').addEventListener('click', (event) => {
+      const light = document.documentElement.dataset.theme !== 'light';
+      document.documentElement.dataset.theme = light ? 'light' : 'dark';
+      event.currentTarget.textContent = light ? '☀' : '☾';
+      event.currentTarget.setAttribute('aria-label', light ? '切换至深色主题' : '切换至浅色主题');
+    });
+    byId('identity').addEventListener('change', (event) => {
+      if (event.target.value === 'member') roleIds.member = 'lin';
+      setIdentity(event.target.value);
+    });
+    byId('reset').addEventListener('click', () => {
+      data = initialData();
+      roleIds.member = 'lin';
+      showPage('members');
+      notify('样例数据已恢复。');
+    });
+    byId('profile').addEventListener('click', () => showPage(me() ? 'account' : 'login'));
+    byId('close-dialog').addEventListener('click', () => dialog.close());
+    dialog.addEventListener('close', () => { if (returnFocus?.isConnected) returnFocus.focus(); });
+    window.addEventListener('hashchange', () => {
+      const page = location.hash.slice(1);
+      if (page !== data.page) showPage(page, true, false);
+    });
+
+    data = initialData();
+    if (location.hash === '#login') data.identity = 'guest';
+    showPage(location.hash.slice(1) || 'members', false, false);
+  </script>
+</body>
+</html>

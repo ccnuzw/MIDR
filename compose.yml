@@ -23,6 +23,10 @@ services:
 
   agent:
     build: ./agent
+    environment:
+      PLATFORM_INTERNAL_URL: http://backend:8080
+      MIDR_GO_TO_AGENT_TOKEN: ${MIDR_GO_TO_AGENT_TOKEN:-}
+      MIDR_AGENT_TO_GO_TOKEN: ${MIDR_AGENT_TO_GO_TOKEN:-}
     volumes:
       - agent-data:/var/lib/midr-agent
     healthcheck:
@@ -39,7 +43,17 @@ services:
       DATABASE_URL: 'postgres://midr@postgres:5432/midr?sslmode=disable'
       PGPASSWORD: ${MIDR_DB_PASSWORD:?Set MIDR_DB_PASSWORD in .env}
       REDIS_URL: redis://redis:6379/0
+      MIDR_PUBLIC_ORIGIN: ${MIDR_PUBLIC_ORIGIN:-}
+      MIDR_TRUST_REVERSE_PROXY: '1'
+      MIDR_PROVIDER_ENDPOINTS: ${MIDR_PROVIDER_ENDPOINTS:-}
+      MIDR_PROVIDER_CREDENTIALS: ${MIDR_PROVIDER_CREDENTIALS:-}
+      MIDR_MEDIA_RESULT_ORIGINS: ${MIDR_MEDIA_RESULT_ORIGINS:-}
+      MIDR_VERTEX_OUTPUT_URIS: ${MIDR_VERTEX_OUTPUT_URIS:-}
+      MIDR_MEDIA_ENABLED: ${MIDR_MEDIA_ENABLED:-1}
+      MIDR_MEDIA_TASKS_ENABLED: ${MIDR_MEDIA_TASKS_ENABLED:-1}
       AGENT_URL: http://agent:8090
+      MIDR_GO_TO_AGENT_TOKEN: ${MIDR_GO_TO_AGENT_TOKEN:-}
+      MIDR_AGENT_TO_GO_TOKEN: ${MIDR_AGENT_TO_GO_TOKEN:-}
     depends_on:
       postgres:
         condition: service_healthy
