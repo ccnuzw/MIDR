@@ -19,4 +19,4 @@ V1 平台使用[开发与验收门禁](V1-平台开发与验收门禁.md)和[上
 3. 将该提交的 `vMAJOR.MINOR.PATCH` 标签推到 GitHub。工作流先核对标签、`VERSION` 和发布日志，再复用全量检查并生成 GitHub Release 草稿。重跑会更新草稿中的 ZIP 和校验文件。维护者验收后可发布，已发布版本的修订使用新标签。
 4. 出现回归时，从上一通过验收的发布下载 ZIP 恢复；修复后用新的版本号重新发版。保留历史标签以便追查。
 
-静态 ZIP 用于独立原型。应用容器通过 [Compose](../../compose.yml) 验证，可在 GitHub Actions 手动运行 [镜像发布](../../.github/workflows/publish-images.yml) 将 Web、API、Agent 镜像按提交 SHA 发布到 GHCR。镜像发布先执行 CI。实际托管环境配置在部署时确定。
+静态 ZIP 用于独立原型。应用容器通过 [Compose](../../compose.yml) 验证。GitHub Actions 的 [镜像发布](../../.github/workflows/publish-images.yml) 先执行 CI，再发布 `linux/amd64` 镜像 `ghcr.io/ccnuzw/midr-platform-web`、`ghcr.io/ccnuzw/midr-platform-backend` 和 `ghcr.io/ccnuzw/midr-platform-agent`。镜像标签使用完整提交 SHA，部署时记录同批镜像的摘要。实际托管环境配置在部署时确定。

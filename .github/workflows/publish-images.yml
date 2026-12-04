@@ -17,8 +17,6 @@ jobs:
     permissions:
       contents: read
       packages: write
-    env:
-      MIDR_DB_PASSWORD: midr_image_build_local
     steps:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         with:
@@ -28,13 +26,14 @@ jobs:
           GHCR_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
-          docker compose -p midr-images build web backend agent
           docker_config=$(mktemp -d)
           export DOCKER_CONFIG="$docker_config"
           trap 'rm -rf "$docker_config"' EXIT
           printf '%s' "$GHCR_TOKEN" | docker login ghcr.io --username "$GITHUB_ACTOR" --password-stdin
           for service in web backend agent; do
-            target="ghcr.io/${GITHUB_REPOSITORY,,}-$service:$GITHUB_SHA"
-            docker tag "midr-images-$service" "$target"
-            docker push "$target"
+            target="ghcr.io/${GITHUB_REPOSITORY,,}-platform-$service:$GITHUB_SHA"
+            docker buildx build --push --platform linux/amd64 \
+              --label "org.opencontainers.image.source=$GITHUB_SERVER_URL/$GITHUB_REPOSITORY" \
+              --label "org.opencontainers.image.revision=$GITHUB_SHA" \
+              --tag "$target" "./$service"
           done
